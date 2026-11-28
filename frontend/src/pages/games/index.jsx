@@ -267,7 +267,7 @@ function Search({ value, onChange }) {
 function GameCard({ game }) {
     return (
         <Link to={`/games/${game.id}`}>
-            <Card game={game} status={true} />
+            <Card game={game} status={false} />
         </Link>
     );
 }

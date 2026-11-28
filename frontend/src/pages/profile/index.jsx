@@ -1,7 +1,5 @@
-import React, { useState } from "react";
-
-// Componentes já criados
-import ProfileHeader from "./Sections/ProfileHeader"; // Ajuste o caminho conforme sua estrutura
+import { useState } from "react";
+import ProfileHeader from "./Sections/ProfileHeader";
 import ProfileNavBar from "./Sections/ProfileNavBar";
 import Favorites from "./Sections/Favorites";
 import Completed from "./Sections/Completed";
@@ -26,9 +24,9 @@ function renderActiveTab(activeTab, user) {
     case "listas":
       return <UserLists user={user} />;
     case "curtidos":
-      return <div>Curtidos</div>;
+      return <Favorites user={user} />;
     case "100%":
-      return <div>100%</div>;
+      return <Completed user={user} />;
     default:
       return null;
   }
