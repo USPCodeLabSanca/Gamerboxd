@@ -130,3 +130,49 @@ export async function getBlocks({
 
     return res.data;
 }
+
+export async function getUsers({
+    pageSize,
+    cursor,
+    search,
+    order,
+    nextUrl
+} = {}) {
+    
+    const res = await api.get(
+        nextUrl || '/users/search',
+        nextUrl ? {} : {
+            params: {
+                page_size: pageSize,
+                cursor,
+                search,
+                order
+            }
+        }
+    );
+
+    return res.data;
+}
+
+export async function getSuggestions(userId, {
+    pageSize,
+    cursor,
+    search,
+    order,
+    nextUrl
+} = {}) {
+    
+    const res = await api.get(
+        nextUrl || `/users/suggestions/${userId}`,
+        nextUrl ? {} : {
+            params: {
+                page_size: pageSize,
+                cursor,
+                search,
+                order
+            }
+        }
+    );
+
+    return res.data;
+}

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery} from '@tanstack/react-query';
-import { blockUser, deleteProfile, editProfile, followUser, getBlocks, getFollowers, getFollowings, getUser, unblockUser, unfollowUser } from '../services/userService';
+import { blockUser, deleteProfile, editProfile, followUser, getBlocks, getFollowers, getFollowings, getSuggestions, getUser, getUsers, unblockUser, unfollowUser } from '../services/userService';
 
 export function useGetUser(userId) {
     return useQuery({
@@ -146,4 +146,36 @@ export function useGetBlocks(filters = {}) {
         },
         retry: false,
     });
+}
+
+export function useGetUsers(filters = {}) {
+    return useInfiniteQuery({
+        queryKey: ['users', filters],
+        queryFn: ({pageParam}) =>
+            getUsers({
+                ...filters,
+                nextUrl: pageParam
+            }),
+        initialPageParam: null,
+        getNextPageParam: (lastPage) => {
+            return lastPage.next_url ?? undefined;
+        },
+        retry: false,
+    })
+}
+
+export function useGetSuggestions(userId, filters = {}) {
+    return useInfiniteQuery({
+        queryKey: ['users', userId, filters],
+        queryFn: ({pageParam}) =>
+            getSuggestions(userId, {
+                ...filters,
+                nextUrl: pageParam
+            }),
+        initialPageParam: null,
+        getNextPageParam: (lastPage) => {
+            return lastPage.next_url ?? undefined;
+        },
+        retry: false,
+    })
 }
