@@ -1,10 +1,14 @@
 import React, { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import Card from "../../components/gameCard";
 import Review from "../../components/gameReview";
 import List from "../../components/List";
 import ReviewModal from "../../components/ReviewModal";
+
+import { useMe } from "../../hooks/useAuth";
+import { useUserGameReview, useReview } from "../../hooks/useReviews";
+import { getErrorMessage } from "../../api/errors";
 
 import { useGame } from "../../hooks/useGames";
 import { toCardGame } from "../../services/gameService";
@@ -138,9 +142,16 @@ export default function GamePage() {
   const { data, isLoading, isError } = useGame(id);
   const game = data ? toCardGame(data) : null;
 
+  const { data: me, isPending: authPending } = useMe();
+  const own = useUserGameReview(game);
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get("review");
+  const selected = useReview(selectedId);
+  const ownReview = selected.data?.reviewer.user_id === me?.user_id && selected.data?.game.game_id === Number(id) ? selected.data : own.data;
+  const [startCompleted, setStartCompleted] = useState(undefined);
   const [modalOpen, setModalOpen] = useState(false);
   const [wishlist, setWishlist] = useState(false);
-  const [completo, setCompleto] = useState(false);
+
 
   if (isLoading) return (
     <div className="bg-linear-to-b from-cinza to-black min-h-screen flex items-center justify-center">
@@ -160,25 +171,35 @@ export default function GamePage() {
         game={game}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSubmit={(data) => console.log("Review enviada:", data)}
+        review={ownReview}
+        completed={startCompleted}
+        onSaved={(reviewId) => setParams({ review: reviewId })}
       />
-
       <div className="relative min-h-screen overflow-x-hidden bg-linear-to-b from-cinza to-black">
         <Backdrop src={game.url} />
-
         <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-20 pt-36 pb-16">
           <GameHero
             game={game}
-            onAvaliar={() => setModalOpen(true)}
+            onAvaliar={() => { setStartCompleted(undefined); setModalOpen(true); }}
+            canReview={!!me && !authPending && !own.isLoading}
+            hasReview={!!ownReview}
             wishlist={wishlist}
-            onWishlist={() => setWishlist((w) => !w)}
-            completo={completo}
-            onCompleto={() => setCompleto((c) => !c)}
+            onWishlist={() => setWishlist(w => !w)}
+            completo={ownReview?.completed ?? false}
+            onCompleto={() => { setStartCompleted(!ownReview?.completed); setModalOpen(true); }}
           />
-
-          <div className="mt-20 grid gap-12 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <PopularReviews game={game} />
+          <div className="mt-20 grid grid-cols-1 gap-12 lg:grid-cols-3">
+            <div className="mb-10 min-w-0 lg:col-span-2 text-white flex flex-col gap-4">
+              <h2 className="border-b border-white py-2">{selectedId ? "Review selecionada" : "Sua review"}</h2>
+              {own.error && <p role="alert">Não foi possível consultar suas reviews. {getErrorMessage(own.error)}</p>}
+              {selected.error && <p role="alert">{getErrorMessage(selected.error)}</p>}
+              {!me && <Link to="/login">Entre para avaliar este jogo.</Link>}
+              {(selected.isLoading || own.isLoading) && <p>Carregando review...</p>}
+              {selectedId && selected.data?.game.game_id !== undefined && selected.data.game.game_id !== Number(id) && <p>Esta review pertence a outro jogo.</p>}
+              {selected.data?.game.game_id === Number(id)
+                ? <Review review={selected.data} onDeleted={() => setParams({})} />
+                : !selectedId && own.data && <Review review={own.data} />}
+              {me && own.data === null && !selectedId && <p>Você ainda não avaliou este jogo.</p>}
             </div>
             <GameLists />
           </div>
@@ -187,7 +208,6 @@ export default function GamePage() {
     </>
   );
 }
-
 
 function Backdrop({ src }) {
   if (!src) return null;
@@ -205,7 +225,7 @@ function Backdrop({ src }) {
   );
 }
 
-function GameHero({ game, onAvaliar, wishlist, onWishlist, completo, onCompleto }) {
+function GameHero({ game, onAvaliar, canReview, hasReview, wishlist, onWishlist, completo, onCompleto }) {
   const [hovered, setHovered] = useState(null);
 
   const hoverProps = (name) => ({
@@ -235,17 +255,18 @@ function GameHero({ game, onAvaliar, wishlist, onWishlist, completo, onCompleto 
           {game.title}
           {game.year && <span className="ml-3 text-xl font-normal text-white/60">{game.year}</span>}
         </h1>
-        <RatingBox game={game} onAvaliar={onAvaliar} />
+        <RatingBox game={game} onAvaliar={onAvaliar} canReview={canReview} />
       </div>
 
       {}
       <div className="flex w-full flex-col gap-2 text-sm font-semibold text-white md:w-72 md:shrink-0 md:pt-24">
         <button
+          disabled={!canReview}
           onClick={onAvaliar}
           {...hoverProps("avalie")}
           className={`h-11 w-full cursor-pointer rounded-sm bg-roxo/80 shadow-md transition-all duration-200 hover:bg-roxo ${fx("avalie")}`}
         >
-          AVALIE
+          {hasReview ? "EDITAR REVIEW" : "AVALIE"}
         </button>
 
         <button
@@ -257,6 +278,7 @@ function GameHero({ game, onAvaliar, wishlist, onWishlist, completo, onCompleto 
         </button>
 
         <button
+          disabled={!canReview}
           onClick={onCompleto}
           {...hoverProps("completei")}
           className={`group relative flex h-11 w-full cursor-pointer items-center justify-center overflow-hidden rounded-sm shadow-md transition-all duration-200 ${completo ? "bg-amarelo font-bold" : "bg-amarelo/90"} ${fx("completei")}`}
@@ -279,8 +301,8 @@ function GameHero({ game, onAvaliar, wishlist, onWishlist, completo, onCompleto 
   );
 }
 
-function RatingBox({ game, onAvaliar }) {
-  const hasRating = typeof game.avgNota === "number" && game.avgNota > 0;
+function RatingBox({ game, onAvaliar, canReview }) {
+  const hasRating = typeof game.avgNota === "number" && Number.isFinite(game.avgNota);
 
   return (
     <div className="w-full max-w-md">
@@ -294,7 +316,7 @@ function RatingBox({ game, onAvaliar }) {
       ) : (
         <p className="mt-3 text-white/70">
           Ninguém avaliou ainda.{" "}
-          <button onClick={onAvaliar} className="cursor-pointer text-turquesa hover:underline">
+          <button disabled={!canReview} onClick={onAvaliar} className="cursor-pointer text-turquesa hover:underline">
             Seja o primeiro a avaliar
           </button>
         </p>
@@ -356,43 +378,6 @@ function SectionHeader({ title }) {
     <div className="flex w-full flex-row items-center justify-between border-b border-white py-2">
       <p className="text-sm text-white">{title}</p>
       <a className={animatedLink}>Mostrar mais</a>
-    </div>
-  );
-}
-
-function PopularReviews({ game }) {
-  const reviews = [
-    {
-      id: 1,
-      complete: false,
-      content:
-        "Esse jogo é incrível! A história é envolvente e os gráficos são de tirar o fôlego. Recomendo para todos os fãs de jogos de ação.",
-      author: { username: "Gamer123", avatar: "https://i.pravatar.cc/150?img=1" },
-    },
-    {
-      id: 2,
-      complete: false,
-      content:
-        "Não gostei muito desse jogo. Achei a jogabilidade confusa e a história fraca. Não recomendo.",
-      author: { username: "Player456", avatar: "https://i.pravatar.cc/150?img=2" },
-    },
-    {
-      id: 3,
-      complete: true,
-      content:
-        "Esse jogo é mediano. Tem seus momentos bons, mas também tem muitos problemas técnicos. Vale a pena jogar se você for fã do gênero.",
-      author: { username: "GameLover789", avatar: "https://i.pravatar.cc/150?img=3" },
-    },
-  ];
-
-  return (
-    <div>
-      <SectionHeader title="Avaliações populares da semana" />
-      <div className="mt-4 flex flex-col gap-6">
-        {reviews.map((review) => (
-          <Review key={review.id} review={review} game={game} gameClassName="w-28" />
-        ))}
-      </div>
     </div>
   );
 }
