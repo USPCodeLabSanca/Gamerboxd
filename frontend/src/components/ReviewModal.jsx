@@ -63,7 +63,7 @@ function ReviewForm({ game, review, onClose, onSaved, completed }) {
                         <div className="flex min-w-0 items-start gap-4 pr-7 sm:block sm:pr-0">
                             <img src={game.url} alt={game.title} className="aspect-3/4 w-20 shrink-0 rounded-xl object-cover shadow-lg sm:w-full" />
                             <div className="min-w-0 sm:mt-4">
-                                <h2 className="break-words text-xl font-bold leading-tight">{game.title}</h2>
+                                <h2 className="wrap-break-word text-xl font-bold leading-tight">{game.title}</h2>
                                 {game.year && <p className="mt-2 text-sm text-white/40">{game.year}</p>}
                             </div>
                         </div>

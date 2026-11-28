@@ -217,7 +217,7 @@ function Backdrop({ src }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 h-[34rem] overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 top-0 h-136 overflow-hidden"
       style={{ maskImage: fade, WebkitMaskImage: fade }}
     >
       <img src={src} alt="" className="h-full w-full scale-100 object-cover opacity-40 blur-3xl saturate-150" />
