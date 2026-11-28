@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery} from '@tanstack/react-query';
 import { blockUser, deleteProfile, editProfile, followUser, getBlocks, getFollowers, getFollowings, getSuggestions, getUser, getUsers, unblockUser, unfollowUser } from '../services/userService';
+import { useMe } from './useAuth';
 
 export function useGetUser(userId) {
     return useQuery({
@@ -17,7 +18,9 @@ export function useEditProfile() {
         mutationFn: editProfile,
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: ['user']});
-            queryClient.invalidateQueries({queryKey: ['me']})
+            queryClient.invalidateQueries({queryKey: ['me']});
+            queryClient.invalidateQueries({queryKey: ['users']});
+            queryClient.invalidateQueries({queryKey: ['suggestions']});
         }
     })
 }
@@ -29,7 +32,9 @@ export function useDeleteProfile() {
         mutationFn: () => deleteProfile(),
         onSuccess: () => {
             queryClient.setQueryData(['me'], null);
-            queryClient.removeQueries({queryKey: ['user'], exact: false})
+            queryClient.removeQueries({queryKey: ['user'], exact: false});
+            queryClient.invalidateQueries({queryKey: ['users']});
+            queryClient.invalidateQueries({queryKey: ['suggestions']});
         }
     })
 }
@@ -43,6 +48,8 @@ export function useFollowUser(userId) {
             queryClient.invalidateQueries({ queryKey: ['user'] });
             queryClient.invalidateQueries({ queryKey: ['followings'] });
             queryClient.invalidateQueries({ queryKey: ['followers'] });
+            queryClient.invalidateQueries({queryKey: ['users']});
+            queryClient.invalidateQueries({queryKey: ['suggestions']});
         }
     })
 }
@@ -56,6 +63,8 @@ export function useUnfollowUser(userId) {
             queryClient.invalidateQueries({ queryKey: ['user'] });
             queryClient.invalidateQueries({ queryKey: ['followings'] });
             queryClient.invalidateQueries({ queryKey: ['followers'] });
+            queryClient.invalidateQueries({queryKey: ['users']});
+            queryClient.invalidateQueries({queryKey: ['suggestions']});
         }
     })
 }
@@ -108,6 +117,8 @@ export function useBlockUser(userId) {
                 queryClient.invalidateQueries({ queryKey: ['followings'] }),
                 queryClient.invalidateQueries({ queryKey: ['listGames'] }),
                 queryClient.invalidateQueries({ queryKey: ['userReviews'] }),
+                queryClient.invalidateQueries({queryKey: ['users']}),
+                queryClient.invalidateQueries({queryKey: ['suggestions']}),
             ]);
         }
     });
@@ -126,6 +137,8 @@ export function useUnblockUser(userId) {
                 queryClient.invalidateQueries({ queryKey: ['followings'] }),
                 queryClient.invalidateQueries({ queryKey: ['listGames'] }),
                 queryClient.invalidateQueries({ queryKey: ['userReviews'] }),
+                queryClient.invalidateQueries({queryKey: ['users']}),
+                queryClient.invalidateQueries({queryKey: ['suggestions']}),
             ]);
         }
     });
@@ -149,8 +162,11 @@ export function useGetBlocks(filters = {}) {
 }
 
 export function useGetUsers(filters = {}) {
+
+    const { data: me, isLoading } = useMe();
+
     return useInfiniteQuery({
-        queryKey: ['users', filters],
+        queryKey: ['users', me?.user_id ?? null, filters],
         queryFn: ({pageParam}) =>
             getUsers({
                 ...filters,
@@ -161,14 +177,18 @@ export function useGetUsers(filters = {}) {
             return lastPage.next_url ?? undefined;
         },
         retry: false,
-    })
+        enabled: !isLoading,
+    });
 }
 
-export function useGetSuggestions(userId, filters = {}) {
+export function useGetSuggestions(filters = {}) {
+
+    const { data: me } = useMe();
+
     return useInfiniteQuery({
-        queryKey: ['users', userId, filters],
+        queryKey: ['suggestions', me?.user_id, filters],
         queryFn: ({pageParam}) =>
-            getSuggestions(userId, {
+            getSuggestions({
                 ...filters,
                 nextUrl: pageParam
             }),
@@ -177,5 +197,6 @@ export function useGetSuggestions(userId, filters = {}) {
             return lastPage.next_url ?? undefined;
         },
         retry: false,
-    })
+        enabled: !!me?.user_id,
+    });
 }

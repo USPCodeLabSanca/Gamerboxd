@@ -377,7 +377,7 @@ function SectionHeader({ title }) {
   return (
     <div className="flex w-full flex-row items-center justify-between border-b border-white py-2">
       <p className="text-sm text-white">{title}</p>
-      <a className={animatedLink}>Mostrar mais</a>
+      <span className={animatedLink}>Mostrar mais</span>
     </div>
   );
 }

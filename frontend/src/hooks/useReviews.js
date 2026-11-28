@@ -48,7 +48,7 @@ function useReviewMutation(mutationFn) {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn,
-        onSuccess: () => Promise.all(['reviews', 'games', 'game', 'user'].map((key) =>
+        onSuccess: () => Promise.all(['reviews', 'games', 'game', 'user', 'users', 'suggestions'].map((key) =>
             queryClient.invalidateQueries({ queryKey: [key] })
         )),
     });

@@ -154,7 +154,7 @@ export async function getUsers({
     return res.data;
 }
 
-export async function getSuggestions(userId, {
+export async function getSuggestions({
     pageSize,
     cursor,
     search,
@@ -163,7 +163,7 @@ export async function getSuggestions(userId, {
 } = {}) {
     
     const res = await api.get(
-        nextUrl || `/users/suggestions/${userId}`,
+        nextUrl || 'users/suggestions',
         nextUrl ? {} : {
             params: {
                 page_size: pageSize,
