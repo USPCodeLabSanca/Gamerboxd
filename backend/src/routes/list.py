@@ -82,7 +82,7 @@ async def view_created_lists(user_id: str = Depends(dep.user_id_exists), page_qu
             has_saved = await DB_read_user_has_saved_list(conn, cl.list_id, user_id_viewer)
             cl.rel = RelationshipStatus.SAVED if has_saved else RelationshipStatus.ANY
 
-    created_lists_page_with_urls = pag.convert_cursors_to_paths(created_lists_page, path)
+    created_lists_page_with_urls = pag.convert_cursors_to_urls(created_lists_page, path)
 
     return JSONResponse(created_lists_page_with_urls.model_dump())
 
@@ -129,7 +129,7 @@ async def view_saved_lists(page_query = Depends(dep.validate_queries(["name", "c
     """Busca as listas salvas pelo usuário autenticado"""
 
     saved_lists_page = await DB_read_user_saved_lists(conn, user_id, page_query)
-    saved_lists_page_with_urls = pag.convert_cursors_to_paths(saved_lists_page, path)
+    saved_lists_page_with_urls = pag.convert_cursors_to_urls(saved_lists_page, path)
 
     return JSONResponse(saved_lists_page_with_urls.model_dump())
 
@@ -178,7 +178,7 @@ async def view_list_games(list_id: str, page_query = Depends(dep.validate_querie
     await resolve_list_clearence(conn, list_id, user_id, list_creator_id)
 
     list_games_page = await DB_read_list_games(conn, list_id, page_query)
-    list_games_page_with_urls = pag.convert_cursors_to_paths(list_games_page, path)
+    list_games_page_with_urls = pag.convert_cursors_to_urls(list_games_page, path)
 
     return JSONResponse(list_games_page_with_urls.model_dump())
 

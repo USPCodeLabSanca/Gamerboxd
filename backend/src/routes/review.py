@@ -108,7 +108,7 @@ async def get_reviews(user_id: str = Depends(dep.user_id_exists), page_query = D
         if cr.creator.user_id == user_id_viewer:
             cr.rel += RelationshipStatus.OWNER
 
-    created_reviews_page_with_urls = pag.convert_cursors_to_paths(created_reviews_page, path)
+    created_reviews_page_with_urls = pag.convert_cursors_to_urls(created_reviews_page, path)
 
     return JSONResponse(created_reviews_page_with_urls.model_dump())
     
@@ -179,7 +179,7 @@ async def get_review_likes(review_id: str, page_query = Depends(dep.validate_que
     await resolve_review_clearence(conn, review_id,  user_id, review_creator_id)
 
     review_likes_page = await DB_read_review_likers(conn, review_id, page_query)
-    review_likes_page_with_urls = pag.convert_cursors_to_paths(review_likes_page, path)
+    review_likes_page_with_urls = pag.convert_cursors_to_urls(review_likes_page, path)
     
     return JSONResponse(review_likes_page_with_urls.model_dump())
 
@@ -190,6 +190,6 @@ async def get_review_likes(page_query = Depends(dep.validate_queries(["title", "
     """Retorna as reviews para qual o usuário já deu like"""
 
     user_review_likes_page = await DB_read_user_likes(conn, user_id, page_query)
-    user_review_likes_page_with_urls = pag.convert_cursors_to_paths(user_review_likes_page, path)
+    user_review_likes_page_with_urls = pag.convert_cursors_to_urls(user_review_likes_page, path)
     
     return JSONResponse(user_review_likes_page_with_urls.model_dump())
