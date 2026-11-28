@@ -2,7 +2,12 @@ import Card from "../../../components/gameCard";
 import { toCardGame } from "../../../services/gameService";
 import { Gamepad2 } from "lucide-react";
 
-export default function ProfileGameList({ list, title, emptyMessage }) {
+export default function ProfileGameList({
+  list,
+  title,
+  emptyMessage,
+  onViewAll,
+}) {
   if (!list) return null;
 
   const games = list.games ?? [];
@@ -15,6 +20,19 @@ export default function ProfileGameList({ list, title, emptyMessage }) {
                             py-2 mb-4 border-b border-white/10"
       >
         <h2>{title}</h2>
+        {onViewAll && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="
+            text-sm text-zinc-400
+            hover:text-purple-400
+            transition-colors cursor-pointer
+        "
+          >
+            Ver todos →
+          </button>
+        )}
       </div>
 
       {games.length === 0 ? (

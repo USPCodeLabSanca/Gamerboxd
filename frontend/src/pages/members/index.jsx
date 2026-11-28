@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import MemberCard from "../../components/MemberCard";
 import { formatNumber } from "../../utils/formatters";
 import { useNavigate } from "react-router-dom";
@@ -52,7 +53,8 @@ function PopularMembers() {
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-8 mt-8">
         {popularMembers.map((user) => (
-          <div
+          <Link
+            to = {`/profile/${user.user_id}`}
             key={user.user_id}
             className="flex flex-col items-center text-center hover:scale-105 transition-transform duration-300"
           >
@@ -73,10 +75,11 @@ function PopularMembers() {
               {user.username}
             </h3>
 
-            <p className="text-zinc-400 text-sm">
-              <span>{formatNumber(user.liked)}</span> jogos • <span>{formatNumber(user.reviews)}</span> reviews
+            <p className="text-zinc-400 text-sm flex flex-col">
+              <span>{formatNumber(user.followers)} seguidores</span>
+              <span>{formatNumber(user.reviews)} reviews </span>
             </p>
-          </div>
+          </Link>
         ))}
       </div>
     </section>

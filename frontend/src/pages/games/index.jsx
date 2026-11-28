@@ -4,6 +4,7 @@ import Card from "../../components/gameCard";
 
 import { useGames, useAllGames } from "../../hooks/useGames";
 import { toCardGame } from "../../services/gameService";
+import { useUserGameReview } from "../../hooks/useReviews";
 
 import { sortGames, inDecade } from "../../utils/gameFilters";
 
@@ -58,7 +59,7 @@ export default function Games() {
     const hasFilter = sort !== null || decade !== null;
 
     // busca vazia = jogos mais populares
-    const { data: popular } = useGames({ pageSize: 8 });
+    const { data: popular } = useGames({ pageSize: 8, detail: true });
     const popularGames = (popular?.games ?? []).map(toCardGame);
 
     const clearFilters = () => {
@@ -265,10 +266,23 @@ function Search({ value, onChange }) {
 }
 
 function GameCard({ game }) {
+
+    const { data: review } = useUserGameReview(game);
+
+    const cardGame = {
+        ...game,
+        jogou: !!review,
+        liked: review?.liked ?? false,
+        complete: review?.completed ?? false,
+        nota: review?.rating_num ?? null,
+    };
+
     return (
-        <Link to={`/games/${game.id}`}>
-            <Card game={game} status={false} />
-        </Link>
+        <Card
+            game={cardGame}
+            status={!!review}
+            showStats={true}
+        />
     );
 }
 
@@ -347,7 +361,7 @@ function GridView({ title, onBack, games, page, totalPages, onPage, isLoading, i
 function GameGrid({ search = "", title, onBack }) {
     const [page, setPage] = useState(1);
 
-    const { data, isLoading, isError } = useGames({ search, page, pageSize: PAGE_SIZE });
+    const { data, isLoading, isError } = useGames({ search, page, pageSize: PAGE_SIZE, detail: true });
     const games = (data?.games ?? []).map(toCardGame);
     const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
 

@@ -4,29 +4,37 @@ import ProfileNavBar from "./Sections/ProfileNavBar";
 import Favorites from "./Sections/Favorites";
 import Completed from "./Sections/Completed";
 import RecentReviews from "./Sections/RecentReviews";
+import Diary from "./Sections/Diary";
 import UserLists from "./Sections/UserLists";
 import { useGetUser } from "../../hooks/useUsers";
 import { useParams } from "react-router-dom";
 import { getErrorMessage } from "../../api/errors";
 
-function renderActiveTab(activeTab, user) {
+function renderActiveTab(activeTab, user, setActiveTab) {
   switch (activeTab) {
     case "home":
       return (
         <div className="w-full flex flex-col gap-10">
-          <Favorites user={user} />
-          <Completed user={user} />
-          <RecentReviews user={user} />
+          <Favorites user={user} onViewAll={() => setActiveTab("curtidos")} />
+
+          <Completed user={user} onViewAll={() => setActiveTab("100%")} />
+
+          <RecentReviews user={user} onViewAll={() => setActiveTab("diario")} />
         </div>
       );
+
     case "diario":
-      return <RecentReviews user={user} />;
+      return <Diary user={user} />;
+
     case "listas":
       return <UserLists user={user} />;
+
     case "curtidos":
-      return <Favorites user={user} />;
+      return <Favorites user={user} full />;
+
     case "100%":
-      return <Completed user={user} />;
+      return <Completed user={user} full />;
+
     default:
       return null;
   }
@@ -39,22 +47,22 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-            <div className = "min-h-screen flex items-center justify-center bg-linear-to-b from-cinza to-black text-white font-semibold">
-                <div className = "bg-roxo p-6 rounded-lg shadow-lg text-center">
-                   <p>Carregando...</p>
-                </div>
-            </div>
-        );
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-b from-cinza to-black text-white font-semibold">
+        <div className="bg-roxo p-6 rounded-lg shadow-lg text-center">
+          <p>Carregando...</p>
+        </div>
+      </div>
+    );
   }
-  
+
   if (isError) {
     return (
-            <div className = "min-h-screen flex items-center justify-center bg-linear-to-b from-cinza to-black text-white font-semibold">
-                <div className = "bg-red-500 p-6 rounded-lg shadow-lg text-center">
-                    <p>{getErrorMessage(error)}</p>
-                </div>
-            </div>
-        );
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-b from-cinza to-black text-white font-semibold">
+        <div className="bg-red-500 p-6 rounded-lg shadow-lg text-center">
+          <p>{getErrorMessage(error)}</p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -72,7 +80,7 @@ export default function ProfilePage() {
         </section>
 
         <div className="w-full max-w-6xl flex flex-col gap-10 px-6 items-center">
-          {renderActiveTab(activeTab, user)}
+          {renderActiveTab(activeTab, user, setActiveTab)}
         </div>
       </main>
     </div>

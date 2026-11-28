@@ -4,6 +4,8 @@ import { formatNumber } from "../utils/formatters";
 
 export default function MemberCard({ user }) {
 
+  console.log(user)
+
   return (
     <div className="
       flex flex-col md:flex-row
@@ -48,7 +50,7 @@ export default function MemberCard({ user }) {
           </h4>
 
           <p className="text-zinc-400 text-sm">
-            {formatNumber(user.followeds)} seguindo
+            {formatNumber(user.followers)} seguidores
           </p>
 
         </div>
