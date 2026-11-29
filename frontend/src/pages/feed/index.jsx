@@ -29,9 +29,8 @@ export default function Feed() {
     <div className="page-content flex flex-col gap-12">
       <header className="border-b border-white/10 pb-7 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-roxo font-semibold">Seu feed</p>
           <h1 className="mt-3 text-3xl md:text-5xl font-bold tracking-tight">Olá{profile?.username ? `, ${profile.username}` : ""}.</h1>
-          <p className="mt-3 text-zinc-400">O que vamos jogar hoje?</p>
+          <p className="mt-3 text-white/80 font-semibold">O que vamos jogar hoje?</p>
         </div>
         <Link className="btn-secondary" to={`/profile/${me.user_id}`}>Meu perfil <ArrowUpRight size={16} /></Link>
       </header>
