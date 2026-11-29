@@ -157,13 +157,13 @@ export default function EditProfileModal({ user, onClose }) {
 
             <div className="flex gap-4 overflow-x-auto pb-2 custom-scrollbar">
               {avatarOptions.map((avatar) => {
-                const selected = form.pfp === avatar.url;
+                const selected = form.pfp === avatar.id;
 
                 return (
                   <button
                     key={avatar.id}
                     type="button"
-                    onClick={() => handleSelectAvatar(avatar.url)}
+                    onClick={() => handleSelectAvatar(avatar.id)}
                     className={`shrink-0 w-24 h-24 rounded-full overflow-hidden border-4 transition-all ${
                       selected
                         ? "border-roxo scale-105"
@@ -171,7 +171,7 @@ export default function EditProfileModal({ user, onClose }) {
                     }`}
                   >
                     <img
-                      src={avatar.url}
+                      src={avatar.id}
                       alt={avatar.name}
                       className="w-full h-full object-cover"
                     />
@@ -187,13 +187,13 @@ export default function EditProfileModal({ user, onClose }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {bannerOptions.map((banner) => {
-                const selected = form.banner === banner.url;
+                const selected = form.banner === banner.id;
 
                 return (
                   <button
                     key={banner.id}
                     type="button"
-                    onClick={() => handleSelectBanner(banner.url)}
+                    onClick={() => handleSelectBanner(banner.id)}
                     className={`rounded-xl overflow-hidden border-4 transition-all ${
                       selected
                         ? "border-roxo scale-[1.02]"
@@ -201,7 +201,7 @@ export default function EditProfileModal({ user, onClose }) {
                     }`}
                   >
                     <img
-                      src={banner.url}
+                      src={banner.id}
                       alt={banner.name}
                       className="w-full h-32 object-cover"
                     />

@@ -37,7 +37,7 @@ export default function Register() {
       {/* imagem -> sem no mobile, visível no desktop */}
       <div className="hidden md:block md:h-full md:w-1/2 bg-black shrink-0 relative">
         <img
-          src="/eldenring.jpg"
+          src={`${import.meta.env.BASE_URL}eldenring.jpg`}
           alt="Elden Ring"
           className="w-full h-full object-cover object-top block"
         />

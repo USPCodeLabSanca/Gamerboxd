@@ -50,7 +50,7 @@ export default function ProfileHeader({ user }) {
   }
 
   return (
-    <div className="w-6xl flex flex-col items-center justify-center shadow-lg">
+    <div className="w-screen lg:max-w-7xl flex flex-col items-center justify-center shadow-lg">
       {/* 1. Área do Banner e Informações Principais */}
       <div className="relative w-full h-96 rounded-lg overflow-hidden">
         {/* Imagem de Fundo (Placeholder) */}

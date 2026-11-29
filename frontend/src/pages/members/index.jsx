@@ -13,7 +13,7 @@ export default function Members() {
 
   return (
     <div className="min-h-screen bg-linear-to-b from-cinza to-black pt-24 md:pt-32 px-4 sm:px-6 md:px-10 lg:px-20">
-      <h1 className="text-center text-9xl md:text-3xl lg:text-4xl text-white font-bold mb-12 max-w-4xl mx-auto">
+      <h1 className="text-center text-xl md:text-3xl lg:text-6xl text-white font-bold mb-12 max-w-4xl mx-auto">
         Amantes de jogos, críticos e amigos:<br></br>Encontre os membros mais populares essa semana
       </h1>
 

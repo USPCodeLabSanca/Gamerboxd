@@ -28,7 +28,7 @@ export default function Login() {
       {/* Imagem (Some no celular, aparece no PC) */}
       <div className="hidden md:block md:h-full md:w-1/2 bg-black shrink-0 shadow-inner relative">
         <img
-          src="/gta-vi.jpg"
+          src={`${import.meta.env.BASE_URL}gta-vi.jpg`}
           alt="GTA VI"
           className="w-full h-full object-cover object-top block shadow-[inset_0_0_50px_rgba(0,0,0,0.5)]"
         />
