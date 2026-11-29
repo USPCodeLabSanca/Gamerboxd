@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
+import Modal from "../../../components/ui/Modal";
 
 import { X, Plus, Search, Globe, Users, Lock, Gamepad2 } from "lucide-react";
 
@@ -24,34 +24,8 @@ export default function EditListModal({ listId, onClose }) {
 
   const { data: list, isLoading, isError, error } = useGetList(listId);
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
-
-  return createPortal(
-    <div
-      className="
-                fixed inset-0 z-100
-                bg-black/70 backdrop-blur-sm
-                flex items-center justify-center p-4
-            "
-    >
-      <div
-        className="
-                bg-cinza
-                border border-white/10
-                rounded-2xl shadow-2xl
-                w-full max-w-xl
-                max-h-[90vh] overflow-y-auto
-                p-6 text-white
-            "
-      >
+  return (
+    <Modal label={isEditing ? "Editar lista" : "Criar lista"} onClose={onClose} className="max-w-xl p-4 sm:p-6">
         <div
           className="
                     flex items-center justify-between mb-6
@@ -80,10 +54,7 @@ export default function EditListModal({ listId, onClose }) {
             <ListForm key={listId ?? "new"} list={list} onClose={onClose} />
           )
         )}
-      </div>
-    </div>,
-
-    document.body,
+    </Modal>
   );
 }
 

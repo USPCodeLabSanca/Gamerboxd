@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Modal from "../../../components/ui/Modal";
 import { getErrorMessage } from "../../../api/errors";
 import { useEditProfile, useGetBlocks } from "../../../hooks/useUsers";
 import { useMe } from "../../../hooks/useAuth";
@@ -55,15 +56,16 @@ export default function EditProfileModal({ user, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-      <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-cinza rounded-2xl shadow-xl p-6 text-white custom-scrollbar">
+    <Modal label="Editar perfil" onClose={onClose} closeDisabled={editMutation.isPending} className="max-w-4xl p-4 sm:p-6">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold">Editar perfil</h2>
+          <h2 className="section-title">Editar perfil</h2>
 
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-white text-2xl"
+            disabled={editMutation.isPending}
+            aria-label="Fechar"
+            className="btn-secondary"
           >
             &times;
           </button>
@@ -111,7 +113,7 @@ export default function EditProfileModal({ user, onClose }) {
               onChange={handleChange}
               required
               maxLength={25}
-              className="w-full bg-black/30 border border-gray-600 rounded-lg px-3 py-2 outline-none focus:border-roxo"
+              className="input-field w-full"
             />
           </div>
 
@@ -127,7 +129,7 @@ export default function EditProfileModal({ user, onClose }) {
               value={form.email}
               onChange={handleChange}
               required
-              className="w-full bg-black/30 border border-gray-600 rounded-lg px-3 py-2 outline-none focus:border-roxo"
+              className="input-field w-full"
             />
           </div>
 
@@ -143,7 +145,7 @@ export default function EditProfileModal({ user, onClose }) {
               onChange={handleChange}
               rows={4}
               maxLength={290}
-              className="w-full bg-black/30 border border-gray-600 rounded-lg px-3 py-2 outline-none focus:border-roxo resize-none"
+              className="input-field w-full resize-none"
               placeholder="Conte um pouco sobre você..."
             />
             <p className="text-xs text-gray-400 text-right">
@@ -163,6 +165,7 @@ export default function EditProfileModal({ user, onClose }) {
                   <button
                     key={avatar.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => handleSelectAvatar(avatar.url)}
                     className={`shrink-0 w-24 h-24 rounded-full overflow-hidden border-4 transition-all ${
                       selected
@@ -193,6 +196,7 @@ export default function EditProfileModal({ user, onClose }) {
                   <button
                     key={banner.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => handleSelectBanner(banner.url)}
                     className={`rounded-xl overflow-hidden border-4 transition-all ${
                       selected
@@ -224,7 +228,7 @@ export default function EditProfileModal({ user, onClose }) {
               type="button"
               onClick={onClose}
               disabled={editMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-gray-600 hover:bg-gray-500 transition-colors disabled:opacity-50"
+              className="btn-secondary"
             >
               Cancelar
             </button>
@@ -232,7 +236,7 @@ export default function EditProfileModal({ user, onClose }) {
             <button
               type="submit"
               disabled={editMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-roxo hover:bg-roxo/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-primary"
             >
               {editMutation.isPending ? "Salvando..." : "Salvar alterações"}
             </button>
@@ -270,8 +274,7 @@ export default function EditProfileModal({ user, onClose }) {
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

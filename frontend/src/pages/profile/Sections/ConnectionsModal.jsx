@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
+import Modal from "../../../components/ui/Modal";
 
 import {
     X,
@@ -67,55 +67,8 @@ export default function ConnectionsModal({
 
     const total = data?.pages[0]?.total ?? 0;
 
-    // Impede a rolagem da página atrás do modal.
-    useEffect(() => {
-
-        const previousOverflow = document.body.style.overflow;
-
-        document.body.style.overflow = "hidden";
-
-        return () => {
-            document.body.style.overflow = previousOverflow;
-        };
-
-    }, []);
-
-    // Fecha o modal ao pressionar ESC.
-    useEffect(() => {
-
-        function handleKeyDown(event) {
-            if (event.key === "Escape") {
-                onClose();
-            }
-        }
-
-        document.addEventListener("keydown", handleKeyDown);
-
-        return () => {
-            document.removeEventListener("keydown", handleKeyDown);
-        };
-
-    }, [onClose]);
-
-    return createPortal(
-
-        <div
-            onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/70
-                       backdrop-blur-sm flex items-center
-                       justify-center p-4"
-        >
-
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="connections-title"
-                onClick={event => event.stopPropagation()}
-                className="w-full max-w-lg h-[75vh] max-h-175
-                           flex flex-col bg-cinza rounded-2xl
-                           shadow-xl text-white overflow-hidden"
-            >
-
+    return (
+        <Modal labelledBy="connections-title" onClose={onClose} closeOnBackdrop className="max-w-lg h-[75dvh] max-h-175 flex flex-col !overflow-hidden">
                 {/* Cabeçalho */}
                 <div className="flex items-center justify-between
                                 p-5 border-b border-white/10">
@@ -124,7 +77,7 @@ export default function ConnectionsModal({
 
                         <h2
                             id="connections-title"
-                            className="text-xl font-bold"
+                            className="section-title"
                         >
                             Conexões
                         </h2>
@@ -193,7 +146,7 @@ export default function ConnectionsModal({
 
                         <input
                             type="text"
-                            autoFocus
+                            data-modal-autofocus
                             value={search}
                             onChange={event =>
                                 setSearch(event.target.value)
@@ -343,10 +296,7 @@ export default function ConnectionsModal({
                                 type="button"
                                 onClick={() => fetchNextPage()}
                                 disabled={isFetchingNextPage}
-                                className="flex items-center gap-2
-                                           bg-roxo hover:bg-roxo/80
-                                           px-5 py-2 rounded-lg text-sm
-                                           disabled:opacity-50"
+                                className="btn-primary"
                             >
 
                                 {isFetchingNextPage
@@ -363,11 +313,6 @@ export default function ConnectionsModal({
 
                 </div>
 
-            </div>
-
-        </div>,
-
-        document.body
-
+        </Modal>
     );
 }
