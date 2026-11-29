@@ -1,19 +1,26 @@
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useParams,
+  useSearchParams,
+  useNavigate,
+} from "react-router-dom";
 
 import Card from "../../components/gameCard";
 import Review from "../../components/gameReview";
-import list from "../../components/List";
+import list from "../../assets/icons/lista.svg";
 import ReviewModal from "../../components/ReviewModal";
 
 import { useMe } from "../../hooks/useAuth";
-import { useUserGameReview, useReview } from "../../hooks/useReviews";
+import {
+  useUserGameReview,
+  useReview,
+  useEditReview,
+} from "../../hooks/useReviews";
 import { getErrorMessage } from "../../api/errors";
 
 import { useGame } from "../../hooks/useGames";
 import { toCardGame } from "../../services/gameService";
-
-import { useNavigate } from "react-router-dom";
 
 import ListCard from "../../components/ListCard";
 import GameListsModal from "../../components/GameListsModal";
@@ -36,17 +43,58 @@ export default function GamePage() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("review");
   const selected = useReview(selectedId);
-  const ownReview =
-    selected.data?.reviewer.user_id === me?.user_id &&
-    selected.data?.game.game_id === Number(id)
+  const ownReview = own.isSuccess
+    ? own.data
+    : selected.data?.reviewer.user_id === me?.user_id &&
+        selected.data?.game.game_id === Number(id)
       ? selected.data
       : own.data;
   const [startCompleted, setStartCompleted] = useState(undefined);
   const [modalOpen, setModalOpen] = useState(false);
-  const [wishlist, setWishlist] = useState(false);
 
   const navigate = useNavigate();
   const [listModalGameId, setListModalGameId] = useState(null);
+
+  const editReview = useEditReview();
+
+  const completePending = editReview.isPending;
+  const completeError = editReview.error;
+
+  function handleComplete() {
+    if (authPending || completePending || !game) return;
+
+    if (!me) {
+      navigate("/login");
+      return;
+    }
+
+    if (!own.isSuccess || own.isFetching) return;
+
+    const review = own.data;
+
+    editReview.reset();
+
+    // Não possui review: abre o modal.
+    if (!review) {
+      setStartCompleted(true);
+      setModalOpen(true);
+      return;
+    }
+
+    // Já possui review: altera o status de completado.
+    editReview.mutate({
+      reviewId: review.review_id,
+
+      review: {
+        rating_num: review.rating_num,
+        rating_text: review.rating_text,
+        liked: review.liked,
+        privacy: review.privacy,
+        time_played: review.time_played,
+        completed: !review.completed,
+      },
+    });
+  }
 
   if (isLoading)
     return (
@@ -76,20 +124,29 @@ export default function GamePage() {
         <Backdrop src={game.url} />
         <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-20 pt-36 pb-16">
           <GameHero
-            game={game}
+            game={{
+              ...game,
+              jogou: !!ownReview,
+              liked: ownReview?.liked ?? false,
+              complete: ownReview?.completed ?? false,
+              nota: ownReview?.rating_num ?? null,
+            }}
             onAvaliar={() => {
               setStartCompleted(undefined);
               setModalOpen(true);
             }}
-            canReview={!!me && !authPending && !own.isLoading}
+            canReview={
+              !!me && own.isSuccess && !own.isFetching && !completePending
+            }
             hasReview={!!ownReview}
-            wishlist={wishlist}
-            onWishlist={() => setWishlist((w) => !w)}
             completo={ownReview?.completed ?? false}
-            onCompleto={() => {
-              setStartCompleted(!ownReview?.completed);
-              setModalOpen(true);
-            }}
+            onCompleto={handleComplete}
+            completePending={completePending}
+            canComplete={
+              !authPending &&
+              (!me || (own.isSuccess && !own.isFetching)) &&
+              !completePending
+            }
             onAddToList={() => {
               if (authPending) return;
 
@@ -101,6 +158,12 @@ export default function GamePage() {
               setListModalGameId(game.id);
             }}
           />
+
+          {completeError && (
+            <p role="alert" className="text-sm text-red-400 mt-4">
+              {getErrorMessage(completeError)}
+            </p>
+          )}
           <div className="mt-20 grid grid-cols-1 gap-12 lg:grid-cols-3">
             <div className="mb-10 min-w-0 lg:col-span-2 text-white flex flex-col gap-4">
               <h2 className="border-b border-white py-2">
@@ -163,7 +226,7 @@ function Backdrop({ src }) {
       <img
         src={src}
         alt=""
-        className="h-full w-full scale-100 object-cover opacity-40 blur-xs saturate-150"
+        className="h-full w-full scale-100 object-cover object-[center_25%] opacity-40 blur-xs saturate-150"
       />
     </div>
   );
@@ -174,11 +237,11 @@ function GameHero({
   onAvaliar,
   canReview,
   hasReview,
-  wishlist,
-  onWishlist,
   completo,
   onCompleto,
   onAddToList,
+  completePending,
+  canComplete,
 }) {
   const [hovered, setHovered] = useState(null);
 
@@ -193,9 +256,8 @@ function GameHero({
 
   return (
     <div className="flex flex-col items-center gap-10 md:flex-row md:items-start">
-      {}
       <div className="w-60 shrink-0">
-        <Card game={game} status={true} />
+        <Card game={game} status={hasReview} />
         <div className="mt-3 flex justify-center gap-5 text-xs text-white/70">
           <Counter
             icon={<IconCheck />}
@@ -215,7 +277,6 @@ function GameHero({
         </div>
       </div>
 
-      {}
       <div className="flex w-full flex-1 flex-col gap-6 md:pt-24">
         <h1 className="text-3xl font-bold leading-tight text-white md:text-4xl">
           {game.title}
@@ -228,7 +289,6 @@ function GameHero({
         <RatingBox game={game} onAvaliar={onAvaliar} canReview={canReview} />
       </div>
 
-      {}
       <div className="flex w-full flex-col gap-2 text-sm font-semibold text-white md:w-72 md:shrink-0 md:pt-24">
         <button
           disabled={!canReview}
@@ -240,27 +300,45 @@ function GameHero({
         </button>
 
         <button
-          onClick={onWishlist}
-          {...hoverProps("wishlist")}
-          className={`h-11 w-full cursor-pointer rounded-sm shadow-md transition-all duration-200 ${wishlist ? "bg-turquesa font-bold" : "bg-turquesa/80 hover:bg-turquesa"} ${fx("wishlist")}`}
-        >
-          {wishlist ? "✓ NA WISHLIST" : "QUERO JOGAR"}
-        </button>
-
-        <button
-          disabled={!canReview}
+          type="button"
+          disabled={!canComplete || completePending}
           onClick={onCompleto}
+          aria-pressed={completo}
           {...hoverProps("completei")}
-          className={`group relative flex h-11 w-full cursor-pointer items-center justify-center overflow-hidden rounded-sm shadow-md transition-all duration-200 ${completo ? "bg-amarelo font-bold" : "bg-amarelo/90"} ${fx("completei")}`}
+          className={`
+        group relative flex h-11 w-full
+        cursor-pointer items-center justify-center
+        overflow-hidden rounded-sm shadow-md
+        transition-all duration-200
+        disabled:opacity-50
+        disabled:cursor-not-allowed
+
+        ${completo ? "bg-amarelo font-bold" : "bg-amarelo/90"}
+
+        ${fx("completei")}
+    `}
         >
-          {!completo && (
-            <span className="absolute inset-0 block h-full w-full -translate-x-full -skew-x-12 bg-linear-to-r from-transparent via-white/80 to-transparent transition-transform duration-1000 ease-out group-hover:translate-x-full" />
+          {!completo && !completePending && (
+            <span
+              className="
+            absolute inset-0 block h-full w-full
+            -translate-x-full -skew-x-12
+            bg-linear-to-r from-transparent
+            via-white/80 to-transparent
+            transition-transform duration-1000
+            ease-out group-hover:translate-x-full
+        "
+            />
           )}
+
           <span className="relative z-10">
-            {completo ? "✓ COMPLETEI" : "COMPLETEI"}
+            {completePending
+              ? "SALVANDO..."
+              : completo
+                ? "✓ COMPLETEI"
+                : "COMPLETEI"}
           </span>
         </button>
-
         <button
           type="button"
           onClick={onAddToList}
