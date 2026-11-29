@@ -96,3 +96,31 @@
 .custom-scrollbar::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+@layer base {
+  html { color-scheme: dark; scroll-padding-top: 6rem; }
+  body { @apply m-0 bg-[#101014] text-white font-sans antialiased; }
+  :where(a, button, input, select, textarea):focus-visible { outline: 2px solid #a99bff; outline-offset: 3px; }
+  button:disabled { cursor: not-allowed; }
+}
+@layer components {
+  .site-shell { @apply w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-16; }
+  .surface-card { @apply rounded-xl border border-white/10 bg-dark-card; }
+  .section-link { @apply inline-flex items-center gap-1.5 text-sm font-medium text-[#b5a9ff] hover:text-white transition-colors; }
+  .eyebrow { @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#b5a9ff]; }
+  .ui-state { @apply flex flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-dark-card/60 px-4 py-10 text-center text-sm text-zinc-400; }
+  .btn-primary, .btn-secondary, .btn-danger { @apply min-h-11; }
+  .btn-primary { @apply text-[#14111e]; }
+  .input-field { @apply min-h-11; }
+}
+.landing-ambient { position:absolute; inset:0; pointer-events:none; z-index:-1; overflow:hidden; background: radial-gradient(ellipse at 82% 20%, #836dff1d, transparent 50%), radial-gradient(ellipse at 10% 70%, #0afff30b, transparent 45%); }
+.landing-ambient::after { content:""; position:absolute; inset:0; background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px); background-size:44px 44px; mask-image:linear-gradient(transparent,black 40%,black 75%,transparent); }
+.landing-ambient span { position:absolute; width:clamp(240px,45vw,620px); aspect-ratio:1; border-radius:50%; filter:blur(80px); opacity:.17; background:#836dff; animation:ambient-float 18s ease-in-out infinite alternate; }
+.landing-ambient span:nth-child(1) { top:18%; right:-10%; }
+.landing-ambient span:nth-child(2) { top:45%; left:-15%; background:#0afff3; animation-delay:-6s; }
+.landing-ambient span:nth-child(3) { bottom:-12%; right:12%; animation-delay:-10s; }
+@keyframes ambient-float { from { transform:translate3d(0,0,0) scale(.85); } to { transform:translate3d(8vw,5vh,0) scale(1.15); } }
+@media(prefers-reduced-motion:reduce) {
+  .landing-ambient span { animation:none; }
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+}
