@@ -1,3 +1,4 @@
+import { getAvatarUrl } from "../utils/profileImages";
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, User } from "lucide-react";
 import { useState, useRef } from "react";
@@ -64,7 +65,7 @@ export default function Navbar() {
         to: `/profile/${user.user_id}`,
         label: "Perfil",
         imagem: true,
-        src: profile?.pfp,
+        src: getAvatarUrl(profile?.pfp),
       },
     !isLoading && !isLogged && { to: "/login", label: "Login" },
     !isLogged && !isLoading && { to: "/register", label: "Cadastre-se" },

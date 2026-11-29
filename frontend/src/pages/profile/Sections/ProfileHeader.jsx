@@ -1,3 +1,4 @@
+import { getAvatarUrl, getBannerUrl } from "../../../utils/profileImages";
 import React, { useState } from "react";
 import EditProfileModal from "../Sections/EditProfileModal";
 import ConnectionsModal from "./ConnectionsModal";
@@ -57,8 +58,8 @@ export default function ProfileHeader({ user }) {
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={
-            user.banner
-              ? { backgroundImage: `url(${user.banner})` }
+            getBannerUrl(user.banner)
+              ? { backgroundImage: `url(${getBannerUrl(user.banner)})` }
               : {
                   backgroundImage:
                     "url('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80')",
@@ -72,9 +73,9 @@ export default function ProfileHeader({ user }) {
           <div className="flex items-center gap-5 bg-cinza/30 rounded-full px-6 py-2">
             {/* Avatar Circular */}
             <div className="w-24 h-24 rounded-full bg-[#4a4d5a] border-4 border-[#2c2c2c] flex items-center justify-center overflow-hidden z-10">
-              {user.pfp ? (
+              {getAvatarUrl(user.pfp) ? (
                 <img
-                  src={user.pfp}
+                  src={getAvatarUrl(user.pfp)}
                   alt="Avatar"
                   className="w-full h-full object-cover"
                 />

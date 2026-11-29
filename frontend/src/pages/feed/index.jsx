@@ -1,3 +1,4 @@
+import { getAvatarUrl } from "../../utils/profileImages";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, User } from "lucide-react";
@@ -65,7 +66,7 @@ export default function Feed() {
             <div className="divide-y divide-white/10">
               {members.map(member => <Link key={member.user_id} to={`/profile/${member.user_id}`} className="flex items-center gap-3 py-4 group">
                 <div className="size-11 rounded-full overflow-hidden bg-white/5 shrink-0 flex items-center justify-center">
-                  {member.pfp ? <img src={member.pfp} alt="" loading="lazy" className="size-full object-cover" /> : <User size={22} className="text-zinc-400" />}
+                  {member.pfp ? <img src={getAvatarUrl(member.pfp)} alt="" loading="lazy" className="size-full object-cover" /> : <User size={22} className="text-zinc-400" />}
                 </div>
                 <div className="min-w-0 flex-1"><p className="font-medium truncate group-hover:text-roxo">{member.username}</p><p className="text-xs text-zinc-400">{member.followers ?? 0} seguidores</p></div>
                 <ArrowUpRight size={16} className="text-zinc-500 group-hover:text-roxo" />

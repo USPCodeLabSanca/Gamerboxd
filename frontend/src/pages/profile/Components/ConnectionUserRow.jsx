@@ -1,3 +1,4 @@
+import { getAvatarUrl } from "../../../utils/profileImages";
 import { User } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -59,9 +60,9 @@ export default function ConnectionUserRow({ user, onClose }) {
                                     bg-black/30 overflow-hidden
                                     flex items-center justify-center">
 
-                        {user.pfp ? (
+                        {getAvatarUrl(user.pfp) ? (
                             <img
-                                src={user.pfp}
+                                src={getAvatarUrl(user.pfp)}
                                 alt={user.username}
                                 className="w-full h-full object-cover"
                             />

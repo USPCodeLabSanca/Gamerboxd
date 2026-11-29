@@ -1,3 +1,4 @@
+import { getAvatarUrl } from "../../../utils/profileImages";
 import { User, ShieldOff } from 'lucide-react';
 import { useUnblockUser } from '../../../hooks/useUsers';
 import { getErrorMessage } from '../../../api/errors';
@@ -19,9 +20,9 @@ export function BlockedUserRow({ user }) {
 
                     <div className="w-12 h-12 shrink-0 rounded-full bg-black/30 overflow-hidden flex items-center justify-center">
 
-                        {user.pfp ? (
+                        {getAvatarUrl(user.pfp) ? (
                             <img
-                                src={user.pfp}
+                                src={getAvatarUrl(user.pfp)}
                                 alt={user.username}
                                 className="w-full h-full object-cover"
                             />

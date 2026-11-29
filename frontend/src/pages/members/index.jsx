@@ -1,3 +1,4 @@
+import { getAvatarUrl } from "../../utils/profileImages";
 import React from "react";
 import { Link } from "react-router-dom";
 import MemberCard from "../../components/MemberCard";
@@ -58,9 +59,9 @@ function PopularMembers() {
             key={user.user_id}
             className="flex flex-col items-center text-center hover:scale-105 transition-transform duration-300"
           >
-            {user.pfp ? (
+            {getAvatarUrl(user.pfp) ? (
               <img
-              src={user.pfp}
+              src={getAvatarUrl(user.pfp)}
               alt={user.username}
               className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-zinc-700 shadow-lg"
             />
@@ -122,9 +123,9 @@ function SuggestedMembers() {
             key={user.user_id}
             className="flex flex-col items-center text-center hover:scale-105 transition-transform duration-300"
           >
-            {user.pfp ? (
+            {getAvatarUrl(user.pfp) ? (
               <img
-              src={user.pfp}
+              src={getAvatarUrl(user.pfp)}
               alt={user.username}
               className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-zinc-700 shadow-lg"
             />

@@ -1,3 +1,4 @@
+import { getAvatarUrl } from "../utils/profileImages";
 import { Link } from "react-router-dom";
 import { User, Users, MessageSquare, List } from "lucide-react";
 import { formatNumber } from "../utils/formatters";
@@ -28,9 +29,9 @@ export default function MemberCard({ user }) {
           transition-all
         ">
 
-          {user.pfp ? (
+          {getAvatarUrl(user.pfp) ? (
             <img
-              src={user.pfp}
+              src={getAvatarUrl(user.pfp)}
               alt={user.username}
               className="w-full h-full object-cover"
             />

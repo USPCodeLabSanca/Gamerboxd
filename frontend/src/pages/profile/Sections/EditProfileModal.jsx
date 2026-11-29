@@ -1,3 +1,4 @@
+import { getAvatarUrl, getBannerUrl } from "../../../utils/profileImages";
 import { useState } from "react";
 import { getErrorMessage } from "../../../api/errors";
 import { useEditProfile, useGetBlocks } from "../../../hooks/useUsers";
@@ -30,24 +31,24 @@ export default function EditProfileModal({ user, onClose }) {
     }));
   }
 
-  function handleSelectAvatar(url) {
+  function handleSelectAvatar(id) {
     setForm((prev) => ({
       ...prev,
-      pfp: url,
+      pfp: id,
     }));
   }
 
-  function handleSelectBanner(url) {
+  function handleSelectBanner(id) {
     setForm((prev) => ({
       ...prev,
-      banner: url,
+      banner: id,
     }));
   }
 
   function handleSubmit(event) {
     event.preventDefault();
 
-    editMutation.mutate(form, {
+    editMutation.mutate({ ...form, pfp: form.pfp || null, banner: form.banner || null }, {
       onSuccess: () => {
         onClose();
       },
@@ -72,9 +73,9 @@ export default function EditProfileModal({ user, onClose }) {
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           {/* Preview do banner */}
           <div className="relative w-full h-48 rounded-xl overflow-hidden bg-black/30">
-            {form.banner ? (
+            {getBannerUrl(form.banner) ? (
               <img
-                src={form.banner}
+                src={getBannerUrl(form.banner)}
                 alt="Preview do banner"
                 className="w-full h-full object-cover"
               />
@@ -85,9 +86,9 @@ export default function EditProfileModal({ user, onClose }) {
             )}
 
             <div className="absolute bottom-4 left-4 w-20 h-20 rounded-full overflow-hidden border-4 border-[#2c2c2c] bg-[#4a4d5a]">
-              {form.pfp ? (
+              {getAvatarUrl(form.pfp) ? (
                 <img
-                  src={form.pfp}
+                  src={getAvatarUrl(form.pfp)}
                   alt="Preview do avatar"
                   className="w-full h-full object-cover"
                 />
@@ -171,7 +172,7 @@ export default function EditProfileModal({ user, onClose }) {
                     }`}
                   >
                     <img
-                      src={avatar.id}
+                      src={avatar.url}
                       alt={avatar.name}
                       className="w-full h-full object-cover"
                     />
@@ -201,7 +202,7 @@ export default function EditProfileModal({ user, onClose }) {
                     }`}
                   >
                     <img
-                      src={banner.id}
+                      src={banner.url}
                       alt={banner.name}
                       className="w-full h-32 object-cover"
                     />
