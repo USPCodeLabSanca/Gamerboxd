@@ -332,7 +332,7 @@ Busca de forma paginada as reviews para qual o usuário autenticado deu like.
 
 **\_\_PAGE_QUERY\_\_**:
 - search busca por possíveis titulos dos games que o usuário deve ter avaliado.
-- order padrão é `!created_at`, que mostra as mais recém curtidas reviews do usuário. Os orders possíveis são: `["created_at", "!created_at", "title", "!title", "updated_at", "!updated_at"]`.
+- order padrão é `!created_at`, que mostra as mais recém curtidas reviews do usuário. Os orders possíveis são: `["created_at", "!created_at", "title", "!title"]`.
 
 
 ### Resposta de Sucesso — `200`

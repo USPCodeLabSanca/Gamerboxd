@@ -85,7 +85,7 @@ def escape_like(term: str) -> str:
 
 
 def visible_lists_condition(viewer: str = "$1"):
-    """Condição SQL espelhando resolve_list_clearence: só listas que o visualizador pode ver"""
+    """Condição SQL que restringe para somente as listas que o visualizador pode ver"""
 
     anyone = int(RelationshipStatus.ANY)
     followed = int(RelationshipStatus.FOLLOWED)
@@ -105,6 +105,34 @@ def visible_lists_condition(viewer: str = "$1"):
                     AND EXISTS (
                         SELECT 1 FROM Follows vf
                         WHERE vf.follower = l.creator AND vf.followed = {viewer}
+                    )
+                )
+            )
+        )
+    )"""
+
+
+def visible_reviews_condition(viewer: str = "$1"):
+    """Condição SQL que restringe para somente as reviews que o visualizador pode ver"""
+
+    anyone = int(RelationshipStatus.ANY)
+    followed = int(RelationshipStatus.FOLLOWED)
+
+    return f"""(
+        r.reviewer = {viewer}
+        OR (
+            NOT EXISTS (
+                SELECT 1 FROM Blocks b
+                WHERE (b.blocker = {viewer} AND b.blocked = r.reviewer)
+                   OR (b.blocker = r.reviewer AND b.blocked = {viewer})
+            )
+            AND (
+                r.privacy <= {anyone}
+                OR (
+                    r.privacy <= {followed}
+                    AND EXISTS (
+                        SELECT 1 FROM Follows vf
+                        WHERE vf.follower = r.reviewer AND vf.followed = {viewer}
                     )
                 )
             )
