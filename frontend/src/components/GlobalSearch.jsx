@@ -8,9 +8,13 @@ import {
   Gamepad2,
   ChevronRight,
   LoaderCircle,
+  ListMusic,
+  MessageSquare,
 } from "lucide-react";
 
 import { useGames } from "../hooks/useGames";
+import { useSearchLists } from "../hooks/useLists";
+import { useSearchReviews } from "../hooks/useReviews";
 import { useGetUsers } from "../hooks/useUsers";
 import { useDebounce } from "../hooks/useDebounce";
 import { getErrorMessage } from "../api/errors";
@@ -29,45 +33,39 @@ export default function GlobalSearch({ onSelect }) {
   const normalizedSearch = search.trim();
   const debouncedSearch = useDebounce(normalizedSearch, 350);
 
-  const membersOnly = normalizedSearch.startsWith("@");
-
-  const memberSearch = debouncedSearch.replace(/^@/, "").trim();
-
-  const validSearch = membersOnly
-    ? normalizedSearch.slice(1).trim().length >= 2
-    : normalizedSearch.length >= 2;
-
+  const { category, term } = parseSearch(normalizedSearch);
+  const { term: debouncedTerm } = parseSearch(debouncedSearch);
+  const validSearch = term.length >= 2;
   const isDebouncing = normalizedSearch !== debouncedSearch;
-
   const canSearch = isOpen && validSearch && !isDebouncing;
+  const show = (kind) => category === "all" || category === kind;
 
-  // Pesquisa de jogos
   const gamesQuery = useGames({
-    search: debouncedSearch,
-    pageSize: RESULT_LIMIT,
-    detail: false,
-    enabled: canSearch && !membersOnly,
+    search: debouncedTerm, pageSize: RESULT_LIMIT, detail: false,
+    enabled: canSearch && show("games"),
   });
-
-  // Pesquisa de membros
   const membersQuery = useGetUsers(
-    {
-      search: memberSearch,
-      pageSize: RESULT_LIMIT,
-      order: "username",
-    },
-    canSearch && memberSearch.length >= 2,
+    { search: debouncedTerm, pageSize: RESULT_LIMIT, order: "username" },
+    canSearch && show("members"),
+  );
+  const listsQuery = useSearchLists(
+    { search: debouncedTerm, pageSize: RESULT_LIMIT, order: "!save_count" },
+    canSearch && show("lists"),
+  );
+  const reviewsQuery = useSearchReviews(
+    { search: debouncedTerm, pageSize: RESULT_LIMIT, order: "!like_count" },
+    canSearch && show("reviews"),
   );
 
   const games = gamesQuery.data?.games ?? [];
-
   const members = membersQuery.data?.pages[0]?.content ?? [];
-
-  const gamesUrl = `/games?q=${encodeURIComponent(normalizedSearch)}`;
-
-  const membersUrl = `/members/all?q=${encodeURIComponent(
-    normalizedSearch.replace(/^@/, "").trim(),
-  )}`;
+  const lists = listsQuery.data?.pages[0]?.content ?? [];
+  const reviews = reviewsQuery.data?.pages[0]?.content ?? [];
+  const q = encodeURIComponent(term);
+  const gamesUrl = `/games?q=${q}`;
+  const membersUrl = `/members/all?q=${q}`;
+  const listsUrl = `/lists?q=${q}`;
+  const reviewsUrl = `/reviews?q=${q}`;
 
   function closeSearch() {
     setIsOpen(false);
@@ -91,7 +89,7 @@ export default function GlobalSearch({ onSelect }) {
 
     if (!validSearch) return;
 
-    navigate(membersOnly ? membersUrl : gamesUrl);
+    navigate(({ members: membersUrl, lists: listsUrl, reviews: reviewsUrl, games: gamesUrl })[category] ?? gamesUrl);
 
     handleSelect();
   }
@@ -153,7 +151,7 @@ export default function GlobalSearch({ onSelect }) {
           type="text"
           value={search}
           autoComplete="off"
-          aria-label="Buscar jogos e membros"
+          aria-label="Buscar jogos, membros, listas e reviews"
           aria-expanded={isOpen && !!normalizedSearch}
           placeholder="Buscar..."
           onFocus={() => setIsOpen(true)}
@@ -207,7 +205,7 @@ export default function GlobalSearch({ onSelect }) {
           ) : (
             <>
               {/* Jogos */}
-              {!membersOnly && (
+              {show("games") && (
                 <SearchSection
                   title="Jogos"
                   viewAllUrl={gamesUrl}
@@ -230,7 +228,7 @@ export default function GlobalSearch({ onSelect }) {
               )}
 
               {/* Membros */}
-              <SearchSection
+              {show("members") && <SearchSection
                 title="Membros"
                 viewAllUrl={membersUrl}
                 onSelect={handleSelect}
@@ -246,7 +244,13 @@ export default function GlobalSearch({ onSelect }) {
                     onSelect={handleSelect}
                   />
                 ))}
-              </SearchSection>
+              </SearchSection>}
+              {show("lists") && <SearchSection title="Listas" viewAllUrl={listsUrl} onSelect={handleSelect} isLoading={listsQuery.isPending} error={listsQuery.error} empty={!lists.length} emptyMessage="Nenhuma lista encontrada.">
+                {lists.map(list => <CommunityResult key={list.list_id} to={`/lists/${list.list_id}`} image={list.cover_picture} title={list.name} subtitle={`por @${list.creator.username}`} fallback={ListMusic} onSelect={handleSelect} />)}
+              </SearchSection>}
+              {show("reviews") && <SearchSection title="Reviews" viewAllUrl={reviewsUrl} onSelect={handleSelect} isLoading={reviewsQuery.isPending} error={reviewsQuery.error} empty={!reviews.length} emptyMessage="Nenhuma review encontrada.">
+                {reviews.map(review => <CommunityResult key={review.review_id} to={`/games/${review.game.game_id}?review=${encodeURIComponent(review.review_id)}`} image={review.game.picture} title={review.game.title} subtitle={`por @${review.reviewer.username} · Nota ${review.rating_num}/5`} fallback={MessageSquare} onSelect={handleSelect} />)}
+              </SearchSection>}
             </>
           )}
         </div>
@@ -454,4 +458,26 @@ function MemberResult({ member, onSelect }) {
       />
     </Link>
   );
+}
+
+export function parseSearch(value) {
+  const text = value.trim();
+  if (text.startsWith("@")) return { category: "members", term: text.slice(1).trim() };
+  const match = text.match(/^(lista|jogo|review|membro):\s*/i);
+  if (!match) return { category: "all", term: text };
+  const category = { lista: "lists", jogo: "games", review: "reviews", membro: "members" }[match[1].toLowerCase()];
+  return { category, term: text.slice(match[0].length).trim() };
+}
+
+function CommunityResult({ to, image, title, subtitle, fallback: Icon, onSelect }) {
+  return <Link to={to} onClick={onSelect} className="group flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 focus-visible:outline-roxo">
+    <div className="w-16 aspect-video shrink-0 rounded-md overflow-hidden bg-white/5 flex items-center justify-center">
+      {image ? <img src={image} alt="" loading="lazy" className="w-full h-full object-cover" /> : <Icon size={22} className="text-zinc-400" />}
+    </div>
+    <div className="flex-1 min-w-0">
+      <p className="text-sm font-medium truncate group-hover:text-roxo">{title}</p>
+      <p className="text-xs text-zinc-400 truncate">{subtitle}</p>
+    </div>
+    <ChevronRight size={16} className="shrink-0 text-zinc-500" />
+  </Link>;
 }

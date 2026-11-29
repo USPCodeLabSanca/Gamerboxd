@@ -132,6 +132,7 @@ export async function getBlocks({
 }
 
 export async function getUsers({
+    signal,
     pageSize,
     cursor,
     search,
@@ -141,7 +142,8 @@ export async function getUsers({
     
     const res = await api.get(
         nextUrl || '/users/search',
-        nextUrl ? {} : {
+        nextUrl ? { signal } : {
+            signal,
             params: {
                 page_size: pageSize,
                 cursor,

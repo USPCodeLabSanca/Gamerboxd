@@ -214,10 +214,11 @@ export function useGetUsers(filters = {}, enabled = true) {
   return useInfiniteQuery({
     queryKey: ["users", me?.user_id ?? null, filters],
 
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       getUsers({
         ...filters,
         nextUrl: pageParam,
+        signal,
       }),
 
     initialPageParam: null,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Plus, Users } from "lucide-react";
 
 import ListCard from "../../components/ListCard";
@@ -23,11 +23,16 @@ const TABS = [
 ];
 
 export default function Lists() {
+  const location = useLocation();
+  return <ListsPage key={location.search} initialSearch={new URLSearchParams(location.search).get("q") ?? ""} />;
+}
+
+function ListsPage({ initialSearch }) {
   const { data: me, isLoading: authLoading } = useMe();
 
   const [selectedTab, setTab] = useState("comunidade");
   const tab = me ? selectedTab : "comunidade";
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [order, setOrder] = useState("!save_count");
 
   const [modalOpen, setModalOpen] = useState(false);
