@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import Card from "../../components/gameCard";
+import Pagination from "../../components/Pagination";
+import PageContainer from "../../components/ui/PageContainer";
+import SectionHeader from "../../components/ui/SectionHeader";
+import { Loading, EmptyState, ErrorState } from "../../components/ui/States";
 
 import { useGames, useAllGames } from "../../hooks/useGames";
 import { toCardGame } from "../../services/gameService";
@@ -93,7 +97,8 @@ function GamesContent({ initialSearch }) {
   const hasFilter = sort !== null || decade !== null;
 
   // busca vazia = jogos mais populares
-  const { data: popular } = useGames({ pageSize: 8, detail: true });
+  const popularQuery = useGames({ pageSize: 8, detail: true, enabled: !searching && !hasFilter && !showAll });
+  const popular = popularQuery.data;
   const popularGames = (popular?.games ?? []).map(toCardGame);
 
   const clearFilters = () => {
@@ -131,14 +136,14 @@ function GamesContent({ initialSearch }) {
   } else {
     content = (
       <div className="flex flex-col">
-        <PopularGames games={popularGames} onShowAll={() => setShowAll(true)} />
-        <PopularReviews />
+        <PopularGames games={popularGames} query={popularQuery} onShowAll={() => setShowAll(true)} />
       </div>
     );
   }
 
   return (
-    <div className="bg-linear-to-b from-cinza to-black pt-28 pl-20 pr-20 min-h-screen">
+    <PageContainer contentClassName="flex flex-col gap-6">
+      <header><h1 className="page-title">Jogos</h1><p className="mt-2 text-sm text-zinc-400">Descubra novos títulos e acompanhe sua jornada.</p></header>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Filter
           sort={sort}
@@ -152,7 +157,7 @@ function GamesContent({ initialSearch }) {
       </div>
 
       {content}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -201,7 +206,7 @@ function Filter({ sort, decade, onSort, onDecade, onClear, hasFilter }) {
     <div ref={barRef} className="flex flex-wrap items-center gap-3">
       <span className="text-sm text-white/60">Filtrar por</span>
 
-      <div className="flex items-stretch divide-x divide-white/15 rounded-md bg-neutral-700/80 ring-1 ring-white/10">
+      <div className="flex flex-wrap items-stretch gap-1 rounded-lg bg-dark-card border border-white/10 p-1">
         {FILTERS.map((filter, i) => {
           const selected = selectedOf(filter);
           const isOpen = open === filter.key;
@@ -229,7 +234,7 @@ function Filter({ sort, decade, onSort, onDecade, onClear, hasFilter }) {
               </button>
 
               {isOpen && (
-                <ul className="absolute left-0 top-full z-30 mt-1 max-h-64 min-w-48 overflow-y-auto rounded-md bg-neutral-700/95 py-1 shadow-xl ring-1 ring-white/10 backdrop-blur">
+                <ul className="absolute left-0 top-full z-30 mt-1 max-h-64 w-48 max-w-[80vw] overflow-y-auto rounded-lg bg-dark-card py-1 shadow-xl ring-1 ring-white/10 backdrop-blur">
                   {filter.description && (
                     <li className="px-4 py-2 text-sm text-white/60">
                       {filter.description}
@@ -326,7 +331,8 @@ function Search({ value, onChange }) {
         placeholder="Buscar"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-64 rounded-2xl bg-white/10 py-2 pl-9 pr-4 text-sm text-white placeholder-white/50 outline-none ring-1 ring-white/10 transition focus:ring-2 focus:ring-roxo"
+        aria-label="Buscar jogos"
+        className="input-field w-full sm:w-64 !pl-9"
       />
     </label>
   );
@@ -346,107 +352,27 @@ function GameCard({ game }) {
   return <Card game={cardGame} status={!!review} showStats={true} />;
 }
 
-function PopularGames({ games, onShowAll }) {
-  const animatedLink =
-    "text-white/80 text-lg hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
-
-  return (
-    <div>
-      <div className="mt-10 w-full border-b border-white flex flex-row items-center justify-between py-2 mb-4">
-        <p className="text-white text-xl font-bold before:content-[' '] before:w-2 before:h-4 before:bg-roxo flex items-center gap-2 before:rounded-2xl">
-          Jogos populares da semana
-        </p>
-        <button className={animatedLink} onClick={onShowAll}>
-          Todos os jogos
-        </button>
-      </div>
-
-      {games.length > 0 && (
-        <div className="grid grid-cols-6 gap-6 w-full">
-          <div className="col-span-2 row-span-2 mt-2">
-            <GameCard game={games[0]} />
-          </div>
-          {games.slice(1).map((game) => (
-            <GameCard key={game.id} game={game} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
+function PopularGames({ games, query, onShowAll }) {
+  return <section className="flex flex-col gap-4">
+    <SectionHeader title="Jogos em destaque"><button type="button" className="btn-secondary" onClick={onShowAll}>Todos os jogos</button></SectionHeader>
+    {query.isPending ? <Loading /> : query.isError ? <ErrorState onRetry={query.refetch}/> : !games.length ? <EmptyState title="Nenhum jogo encontrado"/> :
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">{games.map(game => <GameCard key={game.id} game={game}/>)}</div>}
+  </section>;
 }
 
-function GridView({
-  title,
-  onBack,
-  games,
-  page,
-  totalPages,
-  onPage,
-  isLoading,
-  isError,
-}) {
-  const arrow =
-    "text-white text-4xl px-4 py-2 rounded-full hover:bg-roxo transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-default";
-
-  return (
-    <div className="mt-10 pb-10">
-      <div className="w-full border-b border-white flex flex-row items-center justify-between py-2 mb-6">
-        <p className="text-white text-sm">{title}</p>
-        {onBack && (
-          <button
-            onClick={onBack}
-            className="text-white text-sm cursor-pointer hover:text-roxo"
-          >
-            ← Voltar
-          </button>
-        )}
-      </div>
-
-      {isLoading && <p className="text-white text-center">Carregando...</p>}
-      {isError && (
-        <p className="text-white text-center">Erro ao carregar os jogos.</p>
-      )}
-      {!isLoading && !isError && games.length === 0 && (
-        <p className="text-white text-center">Nenhum jogo encontrado.</p>
-      )}
-
-      {!isLoading && !isError && games.length > 0 && (
-        <div className="flex flex-row items-center gap-4">
-          <button
-            className={arrow}
-            disabled={page === 1}
-            onClick={() => onPage(page - 1)}
-          >
-            ‹
-          </button>
-
-          <div className="grid grid-cols-5 gap-6 flex-1">
-            {games.map((game) => (
-              <GameCard key={game.id} game={game} />
-            ))}
-          </div>
-
-          <button
-            className={arrow}
-            disabled={page >= totalPages}
-            onClick={() => onPage(page + 1)}
-          >
-            ›
-          </button>
-        </div>
-      )}
-
-      <p className="text-white/70 text-sm text-center mt-6">
-        Página {page} de {totalPages}
-      </p>
-    </div>
-  );
+function GridView({title,onBack,games,page,totalPages,onPage,isLoading,isError,isFetching=false}) {
+  return <section className="flex flex-col gap-4">
+    <SectionHeader title={title}>{onBack && <button type="button" className="btn-secondary" onClick={onBack}>← Voltar</button>}</SectionHeader>
+    {isLoading ? <Loading/> : isError ? <ErrorState>Erro ao carregar os jogos.</ErrorState> : !games.length ? <EmptyState title="Nenhum jogo encontrado"/> :
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">{games.map(game => <GameCard key={game.id} game={game}/>)}</div>}
+    <Pagination page={page} totalPages={totalPages} onPrevious={()=>onPage(page-1)} onNext={()=>onPage(page+1)} loading={isFetching} busy={isFetching}/>
+  </section>;
 }
 
 function GameGrid({ search = "", title, onBack }) {
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isError } = useGames({
+  const { data, isLoading, isError, isFetching } = useGames({
     search,
     page,
     pageSize: PAGE_SIZE,
@@ -465,6 +391,7 @@ function GameGrid({ search = "", title, onBack }) {
       onPage={setPage}
       isLoading={isLoading}
       isError={isError}
+      isFetching={isFetching}
     />
   );
 }
@@ -537,20 +464,5 @@ function FilteredGrid({ search, sort, decade, onBack }) {
       isLoading={isLoading}
       isError={isError}
     />
-  );
-}
-
-function PopularReviews() {
-  return (
-    <div className="mb-10 text-white">
-      <div className="mt-20 w-full border-b border-white py-2">
-        <p className="text-white text-xl font-bold before:content-[' '] before:w-2 before:h-4 before:bg-roxo flex items-center gap-2 before:rounded-2xl">
-          Avaliações populares da semana
-        </p>
-      </div>
-      <p className="mt-4 text-white/60">
-        As avaliações em destaque estarão disponíveis em breve.
-      </p>
-    </div>
   );
 }

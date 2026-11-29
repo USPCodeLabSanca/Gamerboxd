@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Plus, Check } from "lucide-react";
+import Pagination from "./Pagination";
 
 import { useGames } from "../hooks/useGames";
 import { useAddGameToList } from "../hooks/useLists";
@@ -169,29 +170,7 @@ function GameResults({ listId, search }) {
         })}
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between gap-2">
-          <button
-            className="btn-secondary"
-            disabled={page === 1 || query.isFetching}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Anterior
-          </button>
-
-          <span className="text-xs text-zinc-400">
-            {page} de {totalPages}
-          </span>
-
-          <button
-            className="btn-secondary"
-            disabled={page >= totalPages || query.isFetching}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Próxima
-          </button>
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} onPrevious={()=>setPage(p=>p-1)} onNext={()=>setPage(p=>p+1)} loading={query.isFetching} busy={query.isFetching}/>
 
       {add.isError && (
         <p role="alert" className="text-sm text-red-400">

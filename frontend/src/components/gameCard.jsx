@@ -4,7 +4,7 @@ import liked from "../assets/icons/liked.svg";
 import nota from "../assets/icons/nota.svg";
 
 import { Link } from "react-router-dom";
-import { Star, Heart, MessageSquare, Gamepad2, Gamepad2Icon } from "lucide-react";
+import { Star, Heart, MessageSquare, Gamepad2 } from "lucide-react";
 
 import { formatNumber } from "../utils/formatters";
 
@@ -22,14 +22,14 @@ const Card = ({
       to={`/games/${game.id}`}
       className={`
         group flex flex-col min-w-0 h-full
-        bg-zinc-900/80
+        bg-dark-card
         border border-white/10
         rounded-xl overflow-hidden
         hover:border-roxo/60
-        hover:bg-zinc-800/80
+        hover:bg-white/5
         hover:-translate-y-1
         transition-all duration-300
-        shadow-2xl
+        shadow-sm
         ${className}
     `}
     >
@@ -83,14 +83,14 @@ const Card = ({
                     text-white font-semibold
                     text-sm sm:text-base
                     truncate
-                    group-hover:text-purple-400
+                    group-hover:text-roxo
                     transition-colors
                 "
             >
               {game.title}
             </h3>
 
-            <span className="text-white/60 font-medium font-sans">
+            <span className="text-zinc-400 text-xs font-medium">
               {game.year ?? "Ano desconhecido"}
             </span>
           </div>

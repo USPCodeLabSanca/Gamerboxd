@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Search, Gamepad2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Gamepad2 } from "lucide-react";
 
 import Card from "../../../components/gameCard";
+import Pagination from "../../../components/Pagination";
 import { toCardGame } from "../../../services/gameService";
 import { useGetListGames } from "../../../hooks/useLists";
 import { useDebounce } from "../../../hooks/useDebounce";
@@ -160,50 +161,7 @@ function GameListContent({ listId, search }) {
         <p className="text-red-400 text-sm">{getErrorMessage(error)}</p>
       )}
 
-      {totalPages > 0 && (
-        <div
-          className="
-                    flex items-center justify-center
-                    gap-6 mt-6
-                "
-        >
-          <button
-            type="button"
-            aria-label="Página anterior"
-            disabled={currentPage === 1 || isFetchingNextPage}
-            onClick={() => setPage(currentPage - 1)}
-            className="
-                            p-2 rounded-lg bg-white/5
-                            hover:bg-roxo transition-colors
-                            disabled:opacity-30
-                            disabled:cursor-not-allowed
-                        "
-          >
-            <ChevronLeft size={24} />
-          </button>
-
-          <span className="text-zinc-400 text-sm">
-            {isFetchingNextPage
-              ? "Carregando..."
-              : `Página ${currentPage} de ${totalPages}`}
-          </span>
-
-          <button
-            type="button"
-            aria-label="Próxima página"
-            disabled={!canGoNext || isFetching}
-            onClick={handleNextPage}
-            className="
-                            p-2 rounded-lg bg-white/5
-                            hover:bg-roxo transition-colors
-                            disabled:opacity-30
-                            disabled:cursor-not-allowed
-                        "
-          >
-            <ChevronRight size={24} />
-          </button>
-        </div>
-      )}
+      <Pagination page={currentPage} totalPages={totalPages} onPrevious={()=>setPage(currentPage-1)} onNext={handleNextPage} canGoNext={canGoNext} loading={isFetchingNextPage} busy={isFetching}/>
     </>
   );
 }

@@ -4,15 +4,14 @@ import { formatNumber } from "../utils/formatters";
 
 export default function MemberCard({ user }) {
 
-  console.log(user)
 
   return (
     <div className="
       flex flex-col md:flex-row
       md:items-center md:justify-between
-      gap-4 py-5 border-b border-zinc-800
+      gap-4 py-5 border-b border-white/10
       hover:bg-white/5 transition-colors
-      px-2 rounded-md
+      px-3 rounded-lg
     ">
 
       <Link

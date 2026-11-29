@@ -3,6 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import { ChevronDown, Search, User } from "lucide-react";
 
 import MemberCard from "../../components/MemberCard";
+import Pagination from "../../components/Pagination";
+import PageContainer from "../../components/ui/PageContainer";
 import { formatNumber } from "../../utils/formatters";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useGetUsers } from "../../hooks/useUsers";
@@ -30,9 +32,10 @@ function MembersListContent({ initialSearch }) {
   const normalizedSearch = debouncedSearch.trim();
 
   return (
-    <div className="min-h-screen bg-linear-to-b from-cinza to-black pt-28 px-4 md:px-10 lg:px-20 pb-12">
-      <div className="grid lg:grid-cols-[1fr_320px] gap-12">
-        <section>
+    <PageContainer contentClassName="flex flex-col gap-6">
+      <h1 className="page-title">Todos os membros</h1>
+      <div className="grid xl:grid-cols-[minmax(0,1fr)_300px] gap-8">
+        <section className="min-w-0">
           <MemberFilters
             search={search}
             setSearch={setSearch}
@@ -49,15 +52,15 @@ function MembersListContent({ initialSearch }) {
 
         <SidebarPopularMembers />
       </div>
-    </div>
+    </PageContainer>
   );
 }
 
 function MemberFilters({ search, setSearch, sortBy, setSortBy }) {
   return (
     <div className="mb-5">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-zinc-700 pb-3 mb-4">
-        <h2 className="text-white tracking-wider">Todos os membros</h2>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-white/10 pb-3 mb-4">
+        <h2 className="section-title">Buscar membros</h2>
 
         <div className="relative w-full md:w-auto">
           <select
@@ -67,11 +70,11 @@ function MemberFilters({ search, setSearch, sortBy, setSortBy }) {
             className="
               w-full md:w-auto
               appearance-none
-              bg-zinc-900
+              bg-dark-card
               text-white
               px-3 py-2 pr-10
               rounded-md
-              border border-zinc-700
+              border border-white/10
               outline-none
               focus:border-roxo
             "
@@ -99,8 +102,8 @@ function MemberFilters({ search, setSearch, sortBy, setSortBy }) {
       <div
         className="
         flex items-center gap-3
-        bg-zinc-900
-        border border-zinc-700
+        bg-dark-card
+        border border-white/10
         rounded-lg px-3 py-2
         focus-within:border-roxo
       "
@@ -195,7 +198,7 @@ function MainContent({ search, sortBy }) {
           items-center justify-between
           px-2 pb-3
           text-zinc-500 text-xs uppercase
-          tracking-wider border-b border-zinc-700
+          tracking-wider border-b border-white/10
         "
         >
           <div className="flex items-center gap-4">
@@ -229,52 +232,7 @@ function MainContent({ search, sortBy }) {
         <p className="text-red-400 text-sm mt-4">{getErrorMessage(error)}</p>
       )}
 
-      {/* Paginação */}
-      {totalPages > 0 && (
-        <div className="flex items-center justify-between mt-8 mb-8">
-          <button
-            type="button"
-            disabled={currentPage === 1 || isFetchingNextPage}
-            onClick={handlePreviousPage}
-            className="
-              px-4 py-2
-              bg-zinc-800
-              text-white
-              rounded-md
-              disabled:opacity-50
-              disabled:cursor-not-allowed
-              hover:bg-zinc-700
-              transition-colors
-              cursor-pointer
-            "
-          >
-            Anterior
-          </button>
-
-          <span className="text-zinc-400 text-sm">
-            Página {currentPage} de {totalPages}
-          </span>
-
-          <button
-            type="button"
-            disabled={!canGoNext || isFetching}
-            onClick={handleNextPage}
-            className="
-              px-4 py-2
-              bg-zinc-800
-              text-white
-              rounded-md
-              disabled:opacity-50
-              disabled:cursor-not-allowed
-              hover:bg-zinc-700
-              transition-colors
-              cursor-pointer
-            "
-          >
-            {isFetchingNextPage ? "Carregando..." : "Próxima"}
-          </button>
-        </div>
-      )}
+      <Pagination page={currentPage} totalPages={totalPages} onPrevious={handlePreviousPage} onNext={handleNextPage} canGoNext={canGoNext} loading={isFetchingNextPage} busy={isFetching}/>
     </>
   );
 }
@@ -288,8 +246,8 @@ function SidebarPopularMembers() {
   const popularMembers = data?.pages[0]?.content ?? [];
 
   return (
-    <aside className="h-fit">
-      <div className="border-b border-zinc-700 pb-3 mb-5">
+    <aside className="surface-card h-fit p-4">
+      <div className="border-b border-white/10 pb-3 mb-5">
         <h3 className="text-white tracking-wider">Membros populares</h3>
       </div>
 
