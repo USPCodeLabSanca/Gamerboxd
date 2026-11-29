@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { createPortal } from "react-dom";
+import Modal from "./ui/Modal";
 import { Link } from "react-router-dom";
 
 import { X, Plus, Check, ListMusic, Minus } from "lucide-react";
@@ -21,26 +20,6 @@ export default function GameListsModal({
   isLoading,
   error,
 }) {
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(event) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose]);
-
   const customLists = lists
     .map((list, index) => ({
       list,
@@ -48,29 +27,8 @@ export default function GameListsModal({
     }))
     .filter((item) => !isBasicList(item.list));
 
-  return createPortal(
-    <div
-      onClick={onClose}
-      className="
-                fixed inset-0 z-100
-                bg-black/70 backdrop-blur-sm
-                flex items-center justify-center p-4
-            "
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Adicionar jogo às listas"
-        onClick={(event) => event.stopPropagation()}
-        className="
-                    w-full max-w-lg max-h-[85vh]
-                    overflow-y-auto custom-scrollbar
-                    bg-dark-card rounded-2xl
-                    border border-white/10
-                    p-6 text-white
-                    flex flex-col gap-5
-                "
-      >
+  return (
+    <Modal label="Adicionar jogo às listas" onClose={onClose} closeOnBackdrop className="max-w-lg p-4 sm:p-6 flex flex-col gap-5">
         {/* Cabeçalho */}
         <header
           className="
@@ -86,7 +44,7 @@ export default function GameListsModal({
           </div>
 
           <button
-            autoFocus
+            data-modal-autofocus
             type="button"
             aria-label="Fechar modal"
             onClick={onClose}
@@ -178,10 +136,7 @@ export default function GameListsModal({
         <button type="button" className="btn-primary" onClick={onClose}>
           Concluir
         </button>
-      </div>
-    </div>,
-
-    document.body,
+    </Modal>
   );
 }
 

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
+import Modal from "./ui/Modal";
 import { X, Plus, Check } from "lucide-react";
 import Pagination from "./Pagination";
 
@@ -12,36 +12,8 @@ export default function AddGameModal({ listId, onClose }) {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search.trim());
 
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
-
-  return createPortal(
-    <div
-      className="
-            fixed inset-0 z-[100]
-            bg-black/70 backdrop-blur-sm
-            flex items-center justify-center p-4
-        "
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Adicionar jogos"
-        className="
-                    w-full max-w-lg max-h-[85vh]
-                    overflow-y-auto custom-scrollbar
-                    bg-dark-card border border-white/10
-                    rounded-2xl p-6 text-white
-                    flex flex-col gap-5
-                "
-      >
+  return (
+    <Modal label="Adicionar jogos" onClose={onClose} className="max-w-lg p-4 sm:p-6 flex flex-col gap-5">
         <header className="flex items-center justify-between">
           <h2 className="section-title">Adicionar jogos</h2>
 
@@ -56,7 +28,7 @@ export default function AddGameModal({ listId, onClose }) {
         </header>
 
         <input
-          autoFocus
+          data-modal-autofocus
           aria-label="Pesquisar jogos"
           className="input-field w-full"
           placeholder="Digite o nome do jogo..."
@@ -81,9 +53,7 @@ export default function AddGameModal({ listId, onClose }) {
         <button className="btn-secondary" onClick={onClose}>
           Concluir
         </button>
-      </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
 
