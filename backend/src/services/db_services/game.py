@@ -205,8 +205,8 @@ async def DB_upsert_games(conn, games: list[GameOverview]):
     if not games:
         return
     await conn.execute("""
-        INSERT INTO Games(id, title, picture, year)
-        SELECT * FROM unnest($1::int[], $2::text[], $3::text[], $4::int[])
+        INSERT INTO Games(id, title, picture, year, relevancy)
+        SELECT incoming.*, 0 FROM unnest($1::int[], $2::text[], $3::text[], $4::int[]) AS incoming
         ON CONFLICT (id) DO UPDATE
         SET title = EXCLUDED.title, picture = EXCLUDED.picture, year = EXCLUDED.year
         WHERE (Games.title, Games.picture, Games.year)
@@ -236,3 +236,45 @@ async def DB_read_games_full_batch(conn, game_ids: list[int]):
         review_count=r["review_count"],
         gamerboxd_rating=float(r["avg_rating"]) if r["avg_rating"] is not None else None
     ) for r in rows}
+
+
+# Only these constant SQL expressions can be selected by the caller.
+CATALOG_ORDERS = {
+    "year:asc": "g.year ASC NULLS LAST",
+    "year:desc": "g.year DESC NULLS LAST",
+    "rating:asc": "avg_rating ASC NULLS LAST",
+    "rating:desc": "avg_rating DESC NULLS LAST",
+    "likes:desc": "like_count DESC",
+    "completed:desc": "completed_count DESC",
+    "relevance": "g.relevancy DESC",
+}
+
+
+@db_query
+async def DB_read_filtered_catalog(conn, search, page_size, page, sort, decade):
+    """Filter the persisted Gamerboxd catalog, not the entire remote RAWG catalog."""
+    term = f"%{escape_like(search)}%"
+    where = """g.title ILIKE $1 AND
+        ($2::int IS NULL OR ($2 = 1980 AND g.year < 1990)
+         OR ($2 <> 1980 AND g.year >= $2 AND g.year < $2 + 10))"""
+    order = CATALOG_ORDERS[sort]
+    total = await conn.fetchval(f"SELECT COUNT(*) FROM Games g WHERE {where}", term, decade)
+    rows = await conn.fetch(f"""
+        SELECT g.id, g.title, g.picture, g.year,
+            COUNT(r.id) FILTER (WHERE r.liked) AS like_count,
+            COUNT(r.id) FILTER (WHERE r.completed) AS completed_count,
+            COUNT(r.id) AS review_count,
+            ROUND(AVG(r.rating_num)::numeric, 2) AS avg_rating
+        FROM Games g LEFT JOIN Reviews r ON r.game = g.id
+        WHERE {where}
+        GROUP BY g.id
+        ORDER BY {order}, g.id ASC
+        LIMIT $3 OFFSET $4
+    """, term, decade, page_size, page_size * (page - 1))
+    return GamesOut(total=total, count=len(rows), games=[
+        GameComplete(game_id=r["id"], title=r["title"], picture=r["picture"],
+            year=r["year"], like_count=r["like_count"], completed_count=r["completed_count"],
+            review_count=r["review_count"], gamerboxd_rating=float(r["avg_rating"])
+            if r["avg_rating"] is not None else None)
+        for r in rows
+    ])

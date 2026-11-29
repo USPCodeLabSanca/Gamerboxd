@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
 import Card from "../../components/gameCard";
 
-import { useGames, useAllGames } from "../../hooks/useGames";
+import { useGames, useFilteredCatalog } from "../../hooks/useGames";
 import { toCardGame } from "../../services/gameService";
 import { useReviewStatuses } from "../../hooks/useReviews";
 
-import { sortGames, inDecade } from "../../utils/gameFilters";
 
 const PAGE_SIZE = 15;
 
@@ -59,7 +57,7 @@ export default function Games() {
     const hasFilter = sort !== null || decade !== null;
 
     // busca vazia = jogos mais populares
-    const { data: popular } = useGames({ pageSize: 8, detail: true });
+    const { data: popular } = useGames({ pageSize: 8, detail: true, enabled: !hasFilter && !searching && !showAll });
     const popularGames = (popular?.games ?? []).map(toCardGame);
 
     const clearFilters = () => {
@@ -406,21 +404,15 @@ function ActiveFilters({ sort, decade }) {
 function FilteredGrid({ search, sort, decade, onBack }) {
     const [page, setPage] = useState(1);
 
-    const { data: all = [], isLoading, isError } = useAllGames({ search });
-
-    const filtered = sortGames(
-        decade === null ? all : all.filter((g) => inDecade(g, decade)),
-        sort
-    );
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const games = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(toCardGame);
+    const { data, isLoading, isError } = useFilteredCatalog({ search, page, pageSize: PAGE_SIZE, sort, decade });
+    const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
+    const games = (data?.games ?? []).map(toCardGame);
 
     return (
         <GridView
-            title={isLoading ? "Carregando todos os resultados para filtrar..." : isError ? "Não foi possível carregar todos os resultados para filtrar" : (
+            title={isLoading ? "Carregando catálogo..." : isError ? "Não foi possível carregar o catálogo" : (
                 <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span>Jogos ({filtered.length})</span>
+                    <span>Catálogo Gamerboxd ({data?.total ?? 0})</span>
                     <ActiveFilters sort={sort} decade={decade} />
                 </span>
             )}

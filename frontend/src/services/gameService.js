@@ -54,3 +54,10 @@ export async function getAllGames({ search = "", detail = true, signal } = {}) {
 
     return all;
 }
+
+export async function getFilteredCatalog({ search = "", page = 1, pageSize = 15, sort, decade, signal } = {}) {
+    const res = await api.get("/games/catalog", {
+        params: { search, page, page_size: pageSize, sort: sort ?? "relevance", decade }, signal,
+    });
+    return res.data;
+}

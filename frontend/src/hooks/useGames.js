@@ -1,11 +1,12 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { getGames, getGame, getAllGames } from '../services/gameService';
+import { getGames, getGame, getAllGames, getFilteredCatalog } from '../services/gameService';
 
-export function useGames({ search = "", page = 1, pageSize = 20, detail = false } = {}) {
+export function useGames({ search = "", page = 1, pageSize = 20, detail = false, enabled = true } = {}) {
     return useQuery({
         queryKey: ['games', { search, page, pageSize, detail }],
         queryFn: ({ signal }) => getGames({ search, page, pageSize, detail, signal }),
         staleTime: 300_000,
+        enabled,
         retry: false,
         placeholderData: keepPreviousData, 
     })
@@ -27,4 +28,13 @@ export function useAllGames({ search = "", detail = true } = {}) {
         retry: false,
         staleTime: 60_000,
     })
+}
+
+export function useFilteredCatalog({ search, page, pageSize, sort, decade }) {
+    return useQuery({
+        queryKey: ["games", "catalog", { search, page, pageSize, sort, decade }],
+        queryFn: ({ signal }) => getFilteredCatalog({ search, page, pageSize, sort, decade, signal }),
+        placeholderData: keepPreviousData,
+        staleTime: 60_000,
+    });
 }
