@@ -25,7 +25,7 @@ export default function Register() {
 
     register.mutate({ username, email, password }, {
       onSuccess: () => {
-        navigate("/games");
+        navigate("/feed", { replace: true });
       }
     });
   }

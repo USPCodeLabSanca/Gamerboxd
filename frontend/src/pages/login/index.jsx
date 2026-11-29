@@ -16,7 +16,7 @@ export default function Login() {
     
     login.mutate({emailOrUsername, password}, {
       onSuccess: () => {
-        navigate("/games");
+        navigate("/feed", { replace: true });
       }
     })
 
@@ -91,10 +91,10 @@ export default function Login() {
 
             <button
               type="submit"
-              disabled={login.isLoading}
+              disabled={login.isPending}
               className="bg-roxo hover:bg-white hover:border hover:border-roxo hover:text-roxo hover:cursor-pointer text-white px-1 py-3 rounded-lg mt-4 mx-auto w-full sm:w-3/5 transition-colors"
             >
-              {login.isLoading ? "Carregando..." : "Entrar"}
+              {login.isPending ? "Carregando..." : "Entrar"}
             </button>
           </form>
 

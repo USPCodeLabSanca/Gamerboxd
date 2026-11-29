@@ -1,5 +1,5 @@
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
-import { Search, Menu, X, User } from "lucide-react";
+import { Menu, X, User } from "lucide-react";
 import { useState, useRef } from "react";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useMe, useLogout } from "../hooks/useAuth";
@@ -27,7 +27,8 @@ export default function Navbar() {
       {},
       {
         onSuccess: () => {
-          navigate("/");
+          setMenuOpen(false);
+          navigate("/", { replace: true });
         },
       },
     );
@@ -54,7 +55,7 @@ export default function Navbar() {
 
   // Configuração dinâmica dos links baseada na autenticação
   const links = [
-    { to: "/", label: "Home" },
+    !isLoading && { to: isLogged ? "/feed" : "/", label: isLogged ? "Feed" : "Home" },
     { to: "/games", label: "Jogos" },
     { to: "/lists", label: "Listas" },
     { to: "/members", label: "Membros" },
@@ -93,12 +94,13 @@ export default function Navbar() {
     "
     >
       {/* Logo */}
-      <h4
-        onClick={() => navigate("/")}
-        className="font-sans font-bold text-2xl lg:text-4xl hover:cursor-pointer"
+      <Link
+        to={isLogged ? "/feed" : "/"}
+        onClick={() => setMenuOpen(false)}
+        className="font-sans font-bold text-2xl lg:text-4xl focus-visible:outline-roxo"
       >
         GAMERBOXD
-      </h4>
+      </Link>
 
       {/* Links — desktop */}
       <div className="hidden lg:flex gap-6 items-center">
@@ -127,7 +129,7 @@ export default function Navbar() {
           </NavLink>
         ))}
         {isLogged && (
-          <button onClick={handleLogout} className={animatedLink}>
+          <button type="button" disabled={logout.isPending} onClick={handleLogout} className={animatedLink}>
             Sair
           </button>
         )}
@@ -141,6 +143,9 @@ export default function Navbar() {
       {/* Botão mobile */}
       <button
         className="lg:hidden text-white"
+        type="button"
+        aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+        aria-expanded={menuOpen}
         onClick={() => setMenuOpen(!menuOpen)}
       >
         {menuOpen ? <X size={28} /> : <Menu size={28} />}
@@ -167,6 +172,8 @@ export default function Navbar() {
           ))}
           {isLogged && (
             <button
+              type="button"
+              disabled={logout.isPending}
               onClick={() => {
                 handleLogout();
                 setMenuOpen(false);
@@ -179,7 +186,7 @@ export default function Navbar() {
         </div>
       )}
 
-      {isError && (
+      {(isError || logout.isError) && (
         <div
           role="alert"
           className="absolute top-full left-0 w-full bg-red-500 text-white py-2 px-4 text-center"
