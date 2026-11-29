@@ -16,7 +16,6 @@ import EditListModal from "../Components/EditListModal";
 import {
   useGetCreatedLists,
   useGetSavedLists,
-  useGetListGames,
 } from "../../../hooks/useLists";
 
 import { useMe } from "../../../hooks/useAuth";
@@ -215,14 +214,8 @@ export default function UserLists({ user }) {
 }
 
 function UserListRow({ list, canEdit, onEdit }) {
-  const { data } = useGetListGames(list.list_id, {
-    pageSize: 4,
-    order: "!created_at",
-  });
-
-  const games = data?.pages[0]?.content ?? [];
-
-  const total = data?.pages[0]?.total;
+  const games = list.preview_games ?? [];
+  const total = list.games_count;
 
   const PrivacyIcon =
     list.privacy === 0 ? Globe : list.privacy === 20 ? Users : Lock;
@@ -351,6 +344,8 @@ function OverlappingCovers({ games }) {
             {game.picture ? (
               <img
                 src={game.picture}
+                  loading="lazy"
+                  decoding="async"
                 alt={game.title}
                 className="w-full h-full object-cover"
               />

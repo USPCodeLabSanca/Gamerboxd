@@ -1,4 +1,4 @@
-from .data import DB_update_list_updated_at
+from .data import DB_update_list_updated_at, DB_attach_list_previews
 from ....models.schemas.list import *
 from ....utils.utils import db_query
 from ....utils import pagination as pag
@@ -65,7 +65,17 @@ async def DB_read_user_saved_lists(conn, user_id: str, page_query: pag.PageQuery
     async with conn.transaction():
 
         clauses = pag.PageClauses(
-            basic_conditions=[("sl.usr = $1", user_id)],
+            basic_conditions=[
+                ("sl.usr = $1", user_id),
+                ("""(l.creator = $1 OR (
+                    NOT EXISTS (SELECT 1 FROM Blocks b WHERE
+                        (b.blocker = $1 AND b.blocked = l.creator) OR
+                        (b.blocker = l.creator AND b.blocked = $1))
+                    AND (l.privacy = 0 OR (l.privacy = 20 AND EXISTS (
+                        SELECT 1 FROM Follows f WHERE f.follower = l.creator AND f.followed = $1
+                    )))
+                ))""",)
+            ],
             table_alias="sl",
             col2= "list",
             search_col="l.name"
@@ -107,9 +117,11 @@ async def DB_read_user_saved_lists(conn, user_id: str, page_query: pag.PageQuery
             creator=User(user_id=r["user_id"], username=r["username"], pfp=r["pfp"]),
             saves_count=r["saves"],
             cover_picture=r["cover"],
-            rel = RelationshipStatus.OWNER,
+            rel = RelationshipStatus.OWNER if r["user_id"] == user_id else RelationshipStatus.SAVED,
             privacy=r["privacy"]
         ) for r in rows]
+
+        await DB_attach_list_previews(conn, saved_lists)
 
         return pag.PageResult(
             total=total_saves,

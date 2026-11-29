@@ -203,7 +203,7 @@ async def DB_read_user_created_lists(conn, user_id: str, clearence: int, page_qu
             (SELECT COUNT(*) FROM SavedLists sl WHERE sl.list = l.id) AS saves,
             (SELECT g.picture FROM Games g 
             LEFT JOIN ListContent lc ON lc.game = g.id 
-            WHERE lc.list = l.id AND g.picture != null ORDER BY lc.created_at ASC 
+            WHERE lc.list = l.id AND g.picture IS NOT NULL ORDER BY lc.created_at ASC 
             LIMIT 1) AS cover,
             {cursor_cols}
             FROM Lists l
@@ -225,6 +225,8 @@ async def DB_read_user_created_lists(conn, user_id: str, clearence: int, page_qu
             privacy=r["privacy"]
         ) for r in rows]
 
+        await DB_attach_list_previews(conn, created_lists)
+
         return pag.PageResult(
             total=total_created_lists,
             page_len=len(rows),
@@ -233,3 +235,32 @@ async def DB_read_user_created_lists(conn, user_id: str, clearence: int, page_qu
             next_url=pag.encode_tuple_to_cursor((rows[-1]["main_col"], rows[-1]["other_col"])) if has_more else None
         )
 
+
+
+@db_query
+async def DB_attach_list_previews(conn, lists):
+    """Fetch bounded previews and counts only for already-authorized lists."""
+    if not lists:
+        return
+    rows = await conn.fetch("""
+        SELECT ids.list_id,
+            (SELECT COUNT(*) FROM ListContent WHERE list = ids.list_id) AS games_count,
+            g.game_id, g.title, g.picture, g.year
+        FROM unnest($1::varchar[]) AS ids(list_id)
+        LEFT JOIN LATERAL (
+            SELECT g.id AS game_id, g.title, g.picture, g.year
+            FROM ListContent lc JOIN Games g ON g.id = lc.game
+            WHERE lc.list = ids.list_id
+            ORDER BY lc.created_at DESC, lc.game DESC
+            LIMIT 4
+        ) g ON true
+    """, [item.list_id for item in lists])
+    by_id = {item.list_id: item for item in lists}
+    for row in rows:
+        item = by_id[row["list_id"]]
+        item.games_count = row["games_count"]
+        if row["game_id"] is not None:
+            item.preview_games.append(GameOverview(
+                game_id=row["game_id"], title=row["title"],
+                picture=row["picture"], year=row["year"]
+            ))

@@ -75,12 +75,18 @@ async def view_created_lists(user_id: str = Depends(dep.user_id_exists), page_qu
     created_lists_page = await DB_read_user_created_lists(conn, user_id, prev_relationship, page_query)
 
     # Verifica qual o relacionamento do usuário que está vendo com cada lista
+    saved_ids = set()
+    if user_id_viewer is not None and user_id_viewer != user_id and created_lists_page.content:
+        rows = await conn.fetch(
+            "SELECT list FROM SavedLists WHERE usr = $1 AND list = ANY($2::varchar[])",
+            user_id_viewer, [cl.list_id for cl in created_lists_page.content],
+        )
+        saved_ids = {row["list"] for row in rows}
     for cl in created_lists_page.content:
         if cl.creator.user_id == user_id_viewer:
             cl.rel = RelationshipStatus.OWNER
         else:
-            has_saved = await DB_read_user_has_saved_list(conn, cl.list_id, user_id_viewer)
-            cl.rel = RelationshipStatus.SAVED if has_saved else RelationshipStatus.ANY
+            cl.rel = RelationshipStatus.SAVED if cl.list_id in saved_ids else RelationshipStatus.ANY
 
     created_lists_page_with_urls = pag.convert_cursors_to_paths(created_lists_page, path)
 

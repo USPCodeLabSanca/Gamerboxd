@@ -198,3 +198,41 @@ async def DB_delete_game(conn, game_id: int):
         DELETE FROM Games g 
         WHERE g.id = $1
     ''', game_id)
+
+@db_query
+async def DB_upsert_games(conn, games: list[GameOverview]):
+    """Persist a RAWG page with one statement; avoid unchanged writes."""
+    if not games:
+        return
+    await conn.execute("""
+        INSERT INTO Games(id, title, picture, year)
+        SELECT * FROM unnest($1::int[], $2::text[], $3::text[], $4::int[])
+        ON CONFLICT (id) DO UPDATE
+        SET title = EXCLUDED.title, picture = EXCLUDED.picture, year = EXCLUDED.year
+        WHERE (Games.title, Games.picture, Games.year)
+            IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.picture, EXCLUDED.year)
+    """, [g.game_id for g in games], [g.title for g in games],
+         [g.picture for g in games], [g.year for g in games])
+
+
+@db_query
+async def DB_read_games_full_batch(conn, game_ids: list[int]):
+    """Aggregate review statistics for only the requested page."""
+    if not game_ids:
+        return {}
+    rows = await conn.fetch("""
+        SELECT g.id, g.title, g.picture, g.year,
+            COUNT(r.id) FILTER (WHERE r.liked) AS like_count,
+            COUNT(r.id) FILTER (WHERE r.completed) AS completed_count,
+            COUNT(r.id) AS review_count,
+            ROUND(AVG(r.rating_num)::numeric, 2) AS avg_rating
+        FROM Games g LEFT JOIN Reviews r ON r.game = g.id
+        WHERE g.id = ANY($1::int[])
+        GROUP BY g.id
+    """, game_ids)
+    return {r["id"]: GameComplete(
+        game_id=r["id"], title=r["title"], picture=r["picture"], year=r["year"],
+        like_count=r["like_count"], completed_count=r["completed_count"],
+        review_count=r["review_count"],
+        gamerboxd_rating=float(r["avg_rating"]) if r["avg_rating"] is not None else None
+    ) for r in rows}

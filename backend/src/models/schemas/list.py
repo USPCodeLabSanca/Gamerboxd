@@ -32,6 +32,10 @@ class ListOutOverview(BaseModel):
     privacy: int                            # Privacidade da lista
 
 
+    games_count: int = 0
+    preview_games: list[GameOverview] = []
+
+
 class ListOutComplete(List):
     """Dados das listas completos"""
     list_id: str                            # Id da lista no DB
