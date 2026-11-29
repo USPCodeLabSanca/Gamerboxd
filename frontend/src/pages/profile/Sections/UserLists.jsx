@@ -1,484 +1,372 @@
-import React, { useState, useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Eye, EyeOff, Heart, Pencil, Plus, X, ArrowUpDown, Filter } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 
-import gtaImg from "../../../assets/imgs/gta.png";
-import gowImg from "../../../assets/imgs/ragnarok.png";
-import silksongImg from "../../../assets/imgs/silksong.png";
-import rdr2Img from "../../../assets/imgs/rdr2.jpg";
-import cyberpunkImg from "../../../assets/imgs/cyberpunk2077.png";
-import clairImg from "../../../assets/imgs/clair-obscure.png";
+import {
+  Plus,
+  Pencil,
+  Bookmark,
+  Globe,
+  Users,
+  Lock,
+  Gamepad2,
+} from "lucide-react";
 
-// Catálogo mock para adicionar jogos no modal 
-const AVAILABLE_GAMES = [
-  { id: 1, title: "GTA VI", url: gtaImg },
-  { id: 2, title: "God of War", url: gowImg },
-  { id: 3, title: "Red Dead Redemption 2", url: rdr2Img },
-  { id: 4, title: "Hollow Knight: Silksong", url: silksongImg },
-  { id: 5, title: "Clair Obscur: Expedition 33", url: clairImg },
-  { id: 6, title: "Cyberpunk 2077", url: cyberpunkImg },
-];
+import EditListModal from "../Components/EditListModal";
 
-// IDs "1", "2" e "3" batem com o mock atual do ListDetail; listas extras sem ID correspondente vão para "/lists"
-const INITIAL_USER_LISTS = [
-  {
-    id: "1",
-    detailPath: "/lists/1",
-    name: "Favoritos",
-    author: "gamer123",
-    isOwner: true,
-    isPublic: true,
-    likes: 15000,
-    createdAt: "2026-10-15T14:00:00Z",
-    interactedAt: "2026-10-15T14:00:00Z",
-    games: [AVAILABLE_GAMES[1], AVAILABLE_GAMES[0], AVAILABLE_GAMES[3], AVAILABLE_GAMES[4], AVAILABLE_GAMES[5]],
-  },
-  {
-    id: "2",
-    detailPath: "/lists/2",
-    name: "Jogos que me fizeram chorar",
-    author: "player456",
-    isOwner: false,
-    isPublic: true,
-    likes: 87,
-    createdAt: "2026-08-10T12:00:00Z",
-    interactedAt: "2026-11-18T20:00:00Z",
-    games: [AVAILABLE_GAMES[1], AVAILABLE_GAMES[3], AVAILABLE_GAMES[4]],
-  },
-  {
-    id: "3",
-    detailPath: "/lists/3",
-    name: "Open worlds imperdíveis",
-    author: "gamelover789",
-    isOwner: false,
-    isPublic: true,
-    likes: 204,
-    createdAt: "2026-07-05T09:00:00Z",
-    interactedAt: "2026-11-10T16:45:00Z",
-    games: [AVAILABLE_GAMES[0], AVAILABLE_GAMES[5], AVAILABLE_GAMES[2]],
-  },
-  {
-    id: "4",
-    detailPath: "/lists",
-    name: "Quero Jogar",
-    author: "gamer123",
-    isOwner: true,
-    isPublic: false,
-    likes: 1,
-    createdAt: "2026-11-02T10:30:00Z",
-    interactedAt: "2026-11-02T10:30:00Z",
-    games: [AVAILABLE_GAMES[3], AVAILABLE_GAMES[4], AVAILABLE_GAMES[0], AVAILABLE_GAMES[2]],
-  },
-  {
-    id: "5",
-    detailPath: "/lists",
-    name: "Platinados",
-    author: "gamer123",
-    isOwner: true,
-    isPublic: true,
-    likes: 10000,
-    createdAt: "2026-09-20T18:15:00Z",
-    interactedAt: "2026-09-20T18:15:00Z",
-    games: [AVAILABLE_GAMES[1], AVAILABLE_GAMES[2], AVAILABLE_GAMES[5], AVAILABLE_GAMES[3]],
-  },
-];
+import {
+  useGetCreatedLists,
+  useGetSavedLists,
+  useGetListGames,
+} from "../../../hooks/useLists";
 
-function formatLikes(num) {
-  if (num >= 1000) return `${(num / 1000).toFixed(num % 1000 === 0 ? 0 : 1)}k`;
-  return String(num);
-}
+import { useMe } from "../../../hooks/useAuth";
+import { getErrorMessage } from "../../../api/errors";
+import { formatNumber } from "../../../utils/formatters";
+import { getPrivacyLabel, isBasicList } from "../../../utils/listUtils";
 
-// Pilha horizontal de capas 
-function OverlappingCovers({ games }) {
-  const visible = games.slice(0, 5);
-  return (
-    <div className="flex items-center bg-black/25 p-1.5 rounded-lg border border-white/10 w-fit shrink-0">
-      {visible.length > 0 ? (
-        visible.map((game, idx) => (
-          <div
-            key={`${game.id}-${idx}`}
-            className="w-14 h-20 sm:w-16 sm:h-24 rounded-md overflow-hidden border border-black/60 shadow-md transition-transform hover:-translate-y-1"
-            style={{
-              marginLeft: idx === 0 ? 0 : "-22px",
-              zIndex: visible.length - idx,
-            }}
-          >
-            <img src={game.url} alt={game.title} className="w-full h-full object-cover" />
-          </div>
-        ))
-      ) : (
-        <div className="w-28 h-20 sm:h-24 flex items-center justify-center text-xs text-white/30">
-          Sem jogos
-        </div>
-      )}
-    </div>
-  );
-}
+export default function UserLists({ user }) {
+  const { data: me } = useMe();
 
-// Modal de Criar / Editar Lista 
-function EditListModal({ isOpen, onClose, onSave, initialData }) {
-  const [name, setName] = useState("");
-  const [isPublic, setIsPublic] = useState(true);
-  const [gameQuery, setGameQuery] = useState("");
-  const [selectedGames, setSelectedGames] = useState([]);
+  const isOwner = me?.user_id === user.user_id;
 
-  React.useEffect(() => {
-    if (initialData) {
-      setName(initialData.name);
-      setIsPublic(initialData.isPublic);
-      setSelectedGames(initialData.games || []);
-    } else {
-      setName("");
-      setIsPublic(true);
-      setSelectedGames([]);
-    }
-    setGameQuery("");
-  }, [initialData, isOpen]);
+  const [originFilter, setOriginFilter] = useState("created");
 
-  if (!isOpen) return null;
+  const [sortBy, setSortBy] = useState("!created_at");
 
-  const searchResults = AVAILABLE_GAMES.filter((g) =>
-    g.title.toLowerCase().includes(gameQuery.toLowerCase())
-  );
-
-  const handleAddGame = (game) => {
-    if (!selectedGames.some((g) => g.id === game.id)) {
-      setSelectedGames((prev) => [...prev, game]);
-    }
-  };
-
-  const handleRemoveGame = (id) => {
-    setSelectedGames((prev) => prev.filter((g) => g.id !== id));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    onSave({ name: name.trim(), isPublic, games: selectedGames });
-    onClose();
-  };
-
-  return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-    >
-      <form
-        onSubmit={handleSubmit}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-[#2c2c2c] border border-white/15 rounded-2xl w-full max-w-xl p-6 shadow-2xl text-white flex flex-col gap-6"
-      >
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold">
-            {initialData ? "Editar Lista" : "Adicionar Lista"}
-          </h3>
-          <button type="button" onClick={onClose} className="text-white/50 hover:text-white">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Campos superiores: Nome/Visibilidade à esquerda e Busca de jogos à direita */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="flex flex-col gap-4">
-            <div>
-              <label className="block text-xs text-white/60 mb-1.5">Nome da lista</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex: Favoritos"
-                className="w-full bg-white text-black text-sm rounded-full px-4 py-1.5 outline-none focus:ring-2 focus:ring-purple-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-4 text-xs text-white/80">
-              <span>Público?</span>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={isPublic}
-                  onChange={() => setIsPublic(true)}
-                  className="accent-purple-500"
-                />
-                Sim
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={!isPublic}
-                  onChange={() => setIsPublic(false)}
-                  className="accent-purple-500"
-                />
-                Não
-              </label>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="block text-xs text-white/60">Nome do jogo</label>
-            <input
-              type="text"
-              value={gameQuery}
-              onChange={(e) => setGameQuery(e.target.value)}
-              placeholder="Buscar jogo..."
-              className="w-full bg-white text-black text-sm rounded-full px-4 py-1.5 outline-none focus:ring-2 focus:ring-purple-500"
-            />
-            <div className="flex gap-2 overflow-x-auto pt-1 pb-1">
-              {searchResults.slice(0, 3).map((game) => (
-                <div key={game.id} className="relative shrink-0 group">
-                  <img
-                    src={game.url}
-                    alt={game.title}
-                    className="w-12 h-16 object-cover rounded border border-white/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleAddGame(game)}
-                    title={`Adicionar ${game.title}`}
-                    className="absolute -top-1.5 -right-1.5 bg-neutral-900 border border-white/40 text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-purple-600 transition-colors"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Jogos Adicionados */}
-        <div>
-          <p className="text-xs text-white/70 mb-2">Jogos Adicionados</p>
-          {selectedGames.length > 0 ? (
-            <div className="flex flex-wrap gap-2.5">
-              {selectedGames.map((game) => (
-                <div key={game.id} className="relative group">
-                  <img
-                    src={game.url}
-                    alt={game.title}
-                    className="w-14 h-20 object-cover rounded-md border border-white/15"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveGame(game.id)}
-                    title="Remover jogo"
-                    className="absolute -top-1.5 -right-1.5 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-90 hover:opacity-100"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-white/35 py-4 border border-dashed border-white/15 rounded-lg text-center">
-              Clique no "+" nos jogos acima para adicionar à lista.
-            </p>
-          )}
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className="text-sm text-white underline underline-offset-4 hover:text-purple-400 transition-colors font-medium"
-          >
-            Salvar Lista
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-export default function UserLists() {
-  const { username } = useParams();
-  const [lists, setLists] = useState(INITIAL_USER_LISTS);
-  const [originFilter, setOriginFilter] = useState("all"); // all | created | liked
-  const [sortBy, setSortBy] = useState("recent"); // recent | oldest | alpha-asc | alpha-desc
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingList, setEditingList] = useState(null);
 
-  const filteredAndSortedLists = useMemo(() => {
-    const byOrigin = lists.filter((list) => {
-      if (originFilter === "created") return list.isOwner;
-      if (originFilter === "liked") return !list.isOwner;
-      return true;
-    });
+  const [editingListId, setEditingListId] = useState(null);
 
-    return [...byOrigin].sort((a, b) => {
-      if (sortBy === "alpha-asc") return a.name.localeCompare(b.name, "pt-BR");
-      if (sortBy === "alpha-desc") return b.name.localeCompare(a.name, "pt-BR");
-      const dateA = new Date(a.interactedAt || a.createdAt).getTime();
-      const dateB = new Date(b.interactedAt || b.createdAt).getTime();
-      return sortBy === "oldest" ? dateA - dateB : dateB - dateA;
-    });
-  }, [lists, originFilter, sortBy]);
+  const showingSaved = isOwner && originFilter === "saved";
 
-  const handleSaveList = (data) => {
-    if (editingList) {
-      setLists((prev) =>
-        prev.map((l) => (l.id === editingList.id ? { ...l, ...data } : l))
-      );
-      setEditingList(null);
-    } else {
-      const now = new Date().toISOString();
-      const newList = {
-        id: String(Date.now()),
-        detailPath: "/lists",
-        ...data,
-        author: username || "gamer123",
-        isOwner: true,
-        likes: 0,
-        createdAt: now,
-        interactedAt: now,
-      };
-      setLists((prev) => [newList, ...prev]);
-    }
-  };
+  const createdQuery = useGetCreatedLists(user.user_id, {
+    pageSize: 10,
+    order: sortBy,
+  });
 
-  const openCreateModal = () => {
-    setEditingList(null);
+  const savedQuery = useGetSavedLists(
+    {
+      pageSize: 10,
+      order: sortBy,
+    },
+    showingSaved,
+  );
+
+  const query = showingSaved ? savedQuery : createdQuery;
+
+  const lists = query.data?.pages.flatMap((page) => page.content) ?? [];
+
+  function openCreateModal() {
+    setEditingListId(null);
     setModalOpen(true);
-  };
+  }
 
-  const openEditModal = (list) => {
-    setEditingList(list);
+  function openEditModal(listId) {
+    setEditingListId(listId);
     setModalOpen(true);
-  };
+  }
+
+  function closeModal() {
+    setModalOpen(false);
+    setEditingListId(null);
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <EditListModal
-        isOpen={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingList(null);
-        }}
-        onSave={handleSaveList}
-        initialData={editingList}
-      />
+    <section className="w-full flex flex-col gap-6">
+      {modalOpen && isOwner && (
+        <EditListModal listId={editingListId} onClose={closeModal} />
+      )}
 
-      {/* Cabeçalho da seção + Controles de Filtro (Origem e Exibição) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h2 className="text-white/75 text-base font-medium">Suas Listas</h2>
+      {/* Cabeçalho */}
+      <div
+        className="
+                flex flex-col sm:flex-row
+                sm:items-center justify-between gap-4
+                border-b border-white/10 pb-4
+            "
+      >
+        <h2 className="text-xl text-white/75">
+          {isOwner ? "Suas listas" : `Listas de ${user.username}`}
+        </h2>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Filtro 1: Origem */}
-          <div className="flex items-center gap-1.5 bg-neutral-800/90 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs">
-            <Filter className="w-3.5 h-3.5 text-purple-400" />
-            <span className="text-white/50">Origem:</span>
-            <select
-              value={originFilter}
-              onChange={(e) => setOriginFilter(e.target.value)}
-              className="bg-transparent text-white outline-none cursor-pointer"
-            >
-              <option value="all" className="bg-neutral-800">Todas as listas</option>
-              <option value="created" className="bg-neutral-800">Criadas por você</option>
-              <option value="liked" className="bg-neutral-800">Listas curtidas</option>
-            </select>
-          </div>
-
-          {/* Filtro 2: Exibição (Ordenação) */}
-          <div className="flex items-center gap-1.5 bg-neutral-800/90 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs">
-            <ArrowUpDown className="w-3.5 h-3.5 text-purple-400" />
-            <span className="text-white/50">Exibição:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="bg-transparent text-white outline-none cursor-pointer"
-            >
-              <option value="recent" className="bg-neutral-800">Mais recentes (criação/curtida)</option>
-              <option value="oldest" className="bg-neutral-800">Mais antigas</option>
-              <option value="alpha-asc" className="bg-neutral-800">Ordem alfabética (A–Z)</option>
-              <option value="alpha-desc" className="bg-neutral-800">Ordem alfabética (Z–A)</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Lista vertical das coleções  */}
-      <div className="flex flex-col gap-6">
-        {filteredAndSortedLists.length > 0 ? (
-          filteredAndSortedLists.map((list) => {
-            const targetPath = list.detailPath || "/lists";
-            return (
-              <div key={list.id} className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <Link
-                    to={targetPath}
-                    className="text-white/80 hover:text-purple-400 text-sm font-medium transition-colors"
-                  >
-                    {list.name}
-                  </Link>
-                  {!list.isOwner && (
-                    <span className="text-[11px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full">
-                      Curtida · @{list.author}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-4">
-                  <Link to={targetPath}>
-                    <OverlappingCovers games={list.games} />
-                  </Link>
-
-                  {/* Metadados laterais (Público/Privado, Curtidas, X jogos + Lápis) */}
-                  <div className="flex flex-col gap-2 text-xs text-white/60">
-                    <div className="flex items-center gap-1.5">
-                      {list.isPublic ? (
-                        <>
-                          <Eye className="w-3.5 h-3.5 text-white/60" />
-                          <span>Pública</span>
-                        </>
-                      ) : (
-                        <>
-                          <EyeOff className="w-3.5 h-3.5 text-white/40" />
-                          <span>Privada</span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
-                      <span>{formatLikes(list.likes)}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                      <span>{list.games.length} jogos</span>
-                      {list.isOwner && (
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(list)}
-                          title="Editar lista"
-                          className="text-white/60 hover:text-white transition-colors"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        ) : (
-          <p className="text-white/40 text-sm py-8 text-center">
-            Nenhuma lista encontrada.
-          </p>
+        {isOwner && (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="
+                            flex items-center justify-center gap-2
+                            px-4 py-2 rounded-lg
+                            bg-roxo hover:brightness-110
+                            text-sm font-medium
+                            hover:cursor-pointer
+                        "
+          >
+            <Plus size={18} />
+            Adicionar lista
+          </button>
         )}
       </div>
 
-      {/* Botão "Adicionar Lista" alinhado à direita */}
-      <div className="flex justify-end pt-4">
+      {/* Filtros */}
+      <div
+        className="
+                flex flex-wrap items-center justify-between gap-3
+            "
+      >
+        <div className="flex gap-2">
+          <button
+            onClick={() => setOriginFilter("created")}
+            className={`
+                            px-4 py-2 rounded-md text-sm
+                            transition-colors
+                            hover:cursor-pointer
+                            ${
+                              !showingSaved
+                                ? "bg-roxo text-white"
+                                : "bg-white/5 text-zinc-400 hover:border-2 hover:border-roxo"
+                            }
+                        `}
+          >
+            Criadas
+          </button>
+
+          {isOwner && (
+            <button
+              onClick={() => setOriginFilter("saved")}
+              className={`
+                                px-4 py-2 rounded-md text-sm
+                                transition-colors
+                                hover:cursor-pointer
+                                ${
+                                  showingSaved
+                                    ? "bg-roxo text-white"
+                                    : "bg-white/5 text-zinc-400 hover:border-2 hover:border-roxo"
+                                }
+                            `}
+            >
+              Salvas
+            </button>
+          )}
+        </div>
+
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          aria-label="Ordenar listas"
+          className="
+                        bg-zinc-900 border border-white/10
+                        rounded-lg px-3 py-2 text-sm
+                        text-white/80 outline-none hover:cursor-pointer
+                    "
+        >
+          <option value="!created_at">Mais recentes</option>
+
+          <option value="created_at">Mais antigas</option>
+
+          <option value="name">Nome (A-Z)</option>
+
+          <option value="!name">Nome (Z-A)</option>
+        </select>
+      </div>
+
+      {/* Listagem */}
+      {query.isLoading && (
+        <p className="text-zinc-400 py-10 text-center">Carregando listas...</p>
+      )}
+
+      {query.isError && (
+        <p className="text-red-400 text-sm">{getErrorMessage(query.error)}</p>
+      )}
+
+      {!query.isLoading && !query.isError && lists.length === 0 && (
+        <p className="text-zinc-500 py-12 text-center">
+          Nenhuma lista disponível.
+        </p>
+      )}
+
+      <div className="flex flex-col gap-4">
+        {lists.map((list) => (
+          <UserListRow
+            key={list.list_id}
+            list={list}
+            canEdit={me?.user_id === list.creator.user_id}
+            onEdit={() => openEditModal(list.list_id)}
+          />
+        ))}
+      </div>
+
+      {query.hasNextPage && (
+        <button
+          onClick={() => query.fetchNextPage()}
+          disabled={query.isFetchingNextPage}
+          className="
+                        mx-auto px-5 py-2
+                        border border-white/10
+                        rounded-lg text-sm
+                        hover:bg-white/5
+                        disabled:opacity-50
+                    "
+        >
+          {query.isFetchingNextPage ? "Carregando..." : "Mostrar mais"}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function UserListRow({ list, canEdit, onEdit }) {
+  const { data } = useGetListGames(list.list_id, {
+    pageSize: 4,
+    order: "!created_at",
+  });
+
+  const games = data?.pages[0]?.content ?? [];
+
+  const total = data?.pages[0]?.total;
+
+  const PrivacyIcon =
+    list.privacy === 0 ? Globe : list.privacy === 20 ? Users : Lock;
+
+  return (
+    <article
+      className="
+            flex flex-col sm:flex-row
+            items-start sm:items-center gap-4
+            p-4 rounded-xl
+            border border-white/10
+            bg-white/5 hover:border-white/20
+            transition-colors
+        "
+    >
+      {/* Prévia dos jogos */}
+      <Link to={`/lists/${list.list_id}`} className="shrink-0">
+        <OverlappingCovers games={games} />
+      </Link>
+
+      {/* Informações */}
+      <div className="flex-1 min-w-0 flex flex-col gap-2">
+        <Link
+          to={`/lists/${list.list_id}`}
+          className="
+                        text-white font-semibold
+                        hover:text-purple-400
+                        transition-colors
+                    "
+        >
+          {list.name}
+        </Link>
+
+        <p className="text-zinc-400 text-xs">
+          por{" "}
+          <Link
+            to={`/profile/${list.creator.user_id}`}
+            className="hover:text-purple-400"
+          >
+            @{list.creator.username}
+          </Link>
+        </p>
+
+        <div
+          className="
+                    flex flex-wrap items-center gap-4
+                    text-xs text-zinc-400
+                "
+        >
+          <span className="flex items-center gap-1.5">
+            <PrivacyIcon size={15} />
+
+            {getPrivacyLabel(list.privacy)}
+          </span>
+
+          <span className="flex items-center gap-1.5">
+            <Bookmark size={15} />
+
+            {formatNumber(list.saves_count)}
+          </span>
+
+          <span className="flex items-center gap-1.5">
+            <Gamepad2 size={15} />
+
+            {total != null ? `${total} jogos` : "—"}
+          </span>
+        </div>
+
+        {isBasicList(list) && (
+          <span className="text-xs text-purple-400">Lista automática</span>
+        )}
+      </div>
+
+      {/* Edição */}
+      {canEdit && (
         <button
           type="button"
-          onClick={openCreateModal}
-          className="bg-neutral-500/70 hover:bg-purple-600 text-white text-sm font-medium px-5 py-2.5 rounded-md transition-colors shadow"
+          onClick={onEdit}
+          title="Editar lista"
+          aria-label={`Editar ${list.name}`}
+          className="
+                        p-2 rounded-lg text-zinc-400
+                        hover:bg-white/10
+                        hover:text-purple-400
+                        transition-colors
+                    "
         >
-          Adicionar Lista
+          <Pencil size={20} />
         </button>
-      </div>
+      )}
+    </article>
+  );
+}
+
+function OverlappingCovers({ games }) {
+  return (
+    <div className="flex items-center min-w-40">
+      {games.length === 0 ? (
+        <div
+          className="
+                    w-40 h-20 rounded-lg
+                    bg-black/20 border border-white/10
+                    flex items-center justify-center
+                    text-zinc-500
+                "
+        >
+          <Gamepad2 size={30} />
+        </div>
+      ) : (
+        games.slice(0, 4).map((game, index) => (
+          <div
+            key={game.game_id}
+            className="
+                            relative w-24 aspect-video
+                            overflow-hidden rounded-lg
+                            border border-zinc-700
+                            bg-zinc-800 shadow-2xl
+                            hover:-translate-y-1
+                            transition-transform
+                        "
+            style={{
+              marginLeft: index === 0 ? 0 : -50,
+              zIndex: games.length - index,
+            }}
+          >
+            {game.picture ? (
+              <img
+                src={game.picture}
+                alt={game.title}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div
+                className="
+                                w-full h-full
+                                flex items-center justify-center
+                            "
+              >
+                <Gamepad2 size={18} />
+              </div>
+            )}
+          </div>
+        ))
+      )}
     </div>
   );
 }
