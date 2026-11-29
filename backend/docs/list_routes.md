@@ -3,7 +3,6 @@
 
 ## Sumário
 
-- [Sumário](#sumário)
 - [POST `/lists` — Criar lista](#post-lists--criar-lista)
 - [GET `/lists/{list_id}` — Ver lista](#get-listslist_id--ver-lista)
 - [PUT `/lists/{list_id}` — Editar lista](#put-listslist_id--editar-lista)
@@ -15,6 +14,8 @@
 - [POST `/lists/game/{list_id}/{game_id}` — Adicionar jogo à lista](#post-listsgamelist_idgame_id--adicionar-jogo-à-lista)
 - [DELETE `/lists/game/{list_id}/{game_id}` — Remover jogo da lista](#delete-listsgamelist_idgame_id--remover-jogo-da-lista)
 - [GET `/lists/game/{list_id}` — Busca os games que pertencem a uma lista](#get-listsgamelist_id--busca-os-games-que-pertencem-a-uma-lista)
+- [GET `/lists/search` — Busca listas do gamerboxd](#get-listssearch--busca-listas-do-gamerboxd)
+- [GET `/lists/search/{game_id}` — Busca listas do gamerboxd que possuem um game em específico](#get-listssearchgame_id--busca-listas-do-gamerboxd-que-possuem-um-game-em-específico)
 
 ---
 
@@ -409,6 +410,67 @@ Retorna schema **\_\_PAGE_RESULT\_\_**, onde o content é uma lista de schemas [
 | `404`  | ✅     | Lista não encontrada                        |
 | `422`  | ❌     | Query parameters inválidos                  |
 | `433`  | ❌     | Usuário bloqueado pelo autor da lista       |
-| `500`  | ❌     | Erro interno ao buscar os jogos da lista    |
+| `500`  | ❌     | Erro interno                                |
+
+---
+
+
+## GET `/lists/search` — Busca listas do gamerboxd
+
+Busca de forma paginada listas criadas por usuários do gameboxd.
+
+**Regras e comportamentos:**
+- **Não requer login**
+
+### Query Parameters ([Paginação](./routes.md#rotas-paginadas))
+
+**\_\_PAGE_QUERY\_\_**:
+- search busca por possíveis nomes de lista
+- order padrão é `!save_count`, que mostra as listas com maior quantidade de saves. Os orders possíveis são: `["created_at", "!created_at", "save_count", "!save_count", "name", "!name"]`.
+
+### Resposta de Sucesso — `200`
+
+Retorna schema **\_\_PAGE_RESULT\_\_**, onde o content é uma lista de schemas [**\_\_LIST\_\_**](./routes.md#__list__).
+
+### [Erros](./routes.md#erros) possíveis
+
+| Status | HR     | Causa                                       |
+|--------|--------|---------------------------------------------|
+| `422`  | ❌     | Query parameters inválidos                  |
+| `500`  | ❌     | Erro interno                                |
+
+---
+
+
+## GET `/lists/search/{game_id}` — Busca listas do gamerboxd que possuem um game em específico
+
+Busca de forma paginada listas criadas por usuários do gameboxd que possuam o game do path.
+
+**Regras e comportamentos:**
+- **Não requer login**
+
+### Path Parameter
+
+| Parâmetro | Tipo   | Descrição         |
+|-----------|--------|-------------------|
+| `game_id` | int | ID único do game que precisa estar na lista |
+
+### Query Parameters ([Paginação](./routes.md#rotas-paginadas))
+
+**\_\_PAGE_QUERY\_\_**:
+- search busca por possíveis nomes de lista
+- order padrão é `!save_count`, que mostra as listas com maior quantidade de saves. Os orders possíveis são: `["created_at", "!created_at", "save_count", "!save_count", "name", "!name"]`.
+
+### Resposta de Sucesso — `200`
+
+Retorna schema **\_\_PAGE_RESULT\_\_**, onde o content é uma lista de schemas [**\_\_LIST\_\_**](./routes.md#__list__).
+
+### [Erros](./routes.md#erros) possíveis
+
+| Status | HR     | Causa                                       |
+|--------|--------|---------------------------------------------|
+| `404`  | ✅     | Game não encontrado                         |
+| `422`  | ❌     | Query parameters inválidos                  |
+| `500`  | ❌     | Erro interno                                |
 
 ---
