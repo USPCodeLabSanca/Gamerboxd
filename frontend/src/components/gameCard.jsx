@@ -28,8 +28,8 @@ const Card = ({
         hover:border-roxo/60
         hover:bg-zinc-800/80
         hover:-translate-y-1
-        transition-all duration-300
-        shadow-2xl
+        transition-[transform,background-color,border-color] duration-300
+        shadow-lg
         ${className}
     `}
     >
@@ -45,6 +45,7 @@ const Card = ({
             src={game.url}
             alt={game.title}
             loading="lazy"
+            decoding="async"
             className="
                     w-full h-full object-cover
                     transition-transform duration-500

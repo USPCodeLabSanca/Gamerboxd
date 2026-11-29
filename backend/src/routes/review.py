@@ -1,4 +1,5 @@
 from fastapi import Depends, APIRouter
+from pydantic import BaseModel, Field
 from fastapi.responses import JSONResponse
 
 from ..models.schemas.review import ReviewNew, ReviewEdit
@@ -11,6 +12,27 @@ from ..utils.utils import RelationshipStatus
 from . import dependencies as dep
 
 review_router = APIRouter(prefix="/reviews", tags=["review"])
+
+
+class ReviewStatusRequest(BaseModel):
+    game_ids: list[int] = Field(max_length=100)
+
+
+@review_router.post("/status")
+async def review_status(body: ReviewStatusRequest, conn=Depends(dep.get_conn),
+                        user_id=Depends(dep.require_login)):
+    """Return only the authenticated user's status for a bounded set of games."""
+    if not body.game_ids:
+        return JSONResponse([])
+    rows = await conn.fetch(
+        """SELECT game AS game_id, id AS review_id, rating_num, liked, completed
+           FROM Reviews WHERE reviewer = $1 AND game = ANY($2::int[])""",
+        user_id, list(set(body.game_ids)),
+    )
+    return JSONResponse([
+        {**dict(row), "rating_num": float(row["rating_num"])}
+        for row in rows
+    ])
 
 
 @review_router.post("")

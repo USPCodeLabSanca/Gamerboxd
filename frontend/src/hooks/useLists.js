@@ -109,71 +109,42 @@ export function useGetListGames(listId, filters = {}) {
 // AUXILIAR PARA MUTATIONS
 // ==========================
 
-function useListMutation(mutationFn) {
+function useListMutation(mutationFn, keys) {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn,
-
-    onSuccess: async () => {
-      const keys = [
-        "list",
-        "createdLists",
-        "savedLists",
-        "listGames",
-        "user",
-        "users",
-        "suggestions",
-        "me",
-      ];
-
-      await Promise.all(
-        keys.map((key) =>
-          queryClient.invalidateQueries({
-            queryKey: [key],
-          }),
-        ),
-      );
-    },
+    onSuccess: () => Promise.all(keys.map(queryKey =>
+      queryClient.invalidateQueries({ queryKey })
+    )),
   });
 }
 
-// ==========================
-// CRIAÇÃO, EDIÇÃO E EXCLUSÃO
-// ==========================
+const collections = [["createdLists"], ["savedLists"]];
+const memberCounts = [["users"], ["suggestions"]];
+const detail = listId => [["list", listId], ["listGames", listId]];
 
 export function useCreateList() {
-  return useListMutation(createList);
+  return useListMutation(createList, [...collections, ...memberCounts]);
 }
-
 export function useEditList(listId) {
-  return useListMutation((data) => editList(listId, data));
+  return useListMutation(data => editList(listId, data),
+    [...detail(listId), ...collections, ["user"]]);
 }
-
 export function useDeleteList(listId) {
-  return useListMutation(() => deleteList(listId));
+  return useListMutation(() => deleteList(listId),
+    [...detail(listId), ...collections, ...memberCounts]);
 }
-
-// ==========================
-// LISTAS SALVAS
-// ==========================
-
 export function useSaveList(listId) {
-  return useListMutation(() => saveList(listId));
+  return useListMutation(() => saveList(listId), [["list", listId], ...collections]);
 }
-
 export function useUnsaveList(listId) {
-  return useListMutation(() => unsaveList(listId));
+  return useListMutation(() => unsaveList(listId), [["list", listId], ...collections]);
 }
-
-// ==========================
-// GERENCIAMENTO DE JOGOS
-// ==========================
-
 export function useAddGameToList(listId) {
-  return useListMutation((gameId) => addGameToList(listId, gameId));
+  return useListMutation(gameId => addGameToList(listId, gameId),
+    [...detail(listId), ...collections]);
 }
-
 export function useRemoveGameFromList(listId) {
-  return useListMutation((gameId) => removeGameFromList(listId, gameId));
+  return useListMutation(gameId => removeGameFromList(listId, gameId),
+    [...detail(listId), ...collections]);
 }

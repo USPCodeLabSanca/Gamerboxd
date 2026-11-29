@@ -4,7 +4,7 @@ import Card from "../../components/gameCard";
 
 import { useGames, useAllGames } from "../../hooks/useGames";
 import { toCardGame } from "../../services/gameService";
-import { useUserGameReview } from "../../hooks/useReviews";
+import { useReviewStatuses } from "../../hooks/useReviews";
 
 import { sortGames, inDecade } from "../../utils/gameFilters";
 
@@ -265,9 +265,7 @@ function Search({ value, onChange }) {
     );
 }
 
-function GameCard({ game }) {
-
-    const { data: review } = useUserGameReview(game);
+function GameCard({ game, review }) {
 
     const cardGame = {
         ...game,
@@ -287,6 +285,7 @@ function GameCard({ game }) {
 }
 
 function PopularGames({ games, onShowAll }) {
+    const { data: statuses = {}, isError: statusError } = useReviewStatuses(games);
 
     const animatedLink = "text-white/80 text-lg hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl"
 
@@ -299,13 +298,14 @@ function PopularGames({ games, onShowAll }) {
                 </button>
             </div>
 
+            {statusError && <p className="text-zinc-400 text-xs">Não foi possível carregar os status pessoais.</p>}
             {games.length > 0 && (
                 <div className="grid grid-cols-6 gap-6 w-full">
                     <div className="col-span-2 row-span-2 mt-2">
-                        <GameCard game={games[0]} />
+                        <GameCard game={games[0]} review={statuses[games[0].id]} />
                     </div>
                     {games.slice(1).map((game) => (
-                        <GameCard key={game.id} game={game} />
+                        <GameCard key={game.id} game={game} review={statuses[game.id]} />
                     ))}
                 </div>
             )}
@@ -314,6 +314,7 @@ function PopularGames({ games, onShowAll }) {
 }
 
 function GridView({ title, onBack, games, page, totalPages, onPage, isLoading, isError }) {
+    const { data: statuses = {}, isError: statusError } = useReviewStatuses(games);
     const arrow = "text-white text-4xl px-4 py-2 rounded-full hover:bg-roxo transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-default";
 
     return (
@@ -327,6 +328,7 @@ function GridView({ title, onBack, games, page, totalPages, onPage, isLoading, i
                 )}
             </div>
 
+            {statusError && <p className="text-zinc-400 text-xs">Não foi possível carregar os status pessoais.</p>}
             {isLoading && <p className="text-white text-center">Carregando...</p>}
             {isError && <p className="text-white text-center">Erro ao carregar os jogos.</p>}
             {!isLoading && !isError && games.length === 0 && (
@@ -341,7 +343,7 @@ function GridView({ title, onBack, games, page, totalPages, onPage, isLoading, i
 
                     <div className="grid grid-cols-5 gap-6 flex-1">
                         {games.map((game) => (
-                            <GameCard key={game.id} game={game} />
+                            <GameCard key={game.id} game={game} review={statuses[game.id]} />
                         ))}
                     </div>
 

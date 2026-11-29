@@ -4,7 +4,8 @@ import { getGames, getGame, getAllGames } from '../services/gameService';
 export function useGames({ search = "", page = 1, pageSize = 20, detail = false } = {}) {
     return useQuery({
         queryKey: ['games', { search, page, pageSize, detail }],
-        queryFn: () => getGames({ search, page, pageSize, detail }),
+        queryFn: ({ signal }) => getGames({ search, page, pageSize, detail, signal }),
+        staleTime: 300_000,
         retry: false,
         placeholderData: keepPreviousData, 
     })

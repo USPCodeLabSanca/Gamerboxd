@@ -148,13 +148,12 @@ export function useBlockUser(userId) {
         queryClient.invalidateQueries({ queryKey: ["followers"] }),
         queryClient.invalidateQueries({ queryKey: ["followings"] }),
         queryClient.invalidateQueries({ queryKey: ["listGames"] }),
-        queryClient.invalidateQueries({ queryKey: ["userReviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["reviews"] }),
         queryClient.invalidateQueries({ queryKey: ["users"] }),
         queryClient.invalidateQueries({ queryKey: ["suggestions"] }),
         queryClient.invalidateQueries({ queryKey: ["list"] }),
         queryClient.invalidateQueries({ queryKey: ["createdLists"] }),
         queryClient.invalidateQueries({ queryKey: ["savedLists"] }),
-        queryClient.invalidateQueries({ queryKey: ["listGames"] }),
       ]);
     },
   });
@@ -172,13 +171,12 @@ export function useUnblockUser(userId) {
         queryClient.invalidateQueries({ queryKey: ["followers"] }),
         queryClient.invalidateQueries({ queryKey: ["followings"] }),
         queryClient.invalidateQueries({ queryKey: ["listGames"] }),
-        queryClient.invalidateQueries({ queryKey: ["userReviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["reviews"] }),
         queryClient.invalidateQueries({ queryKey: ["users"] }),
         queryClient.invalidateQueries({ queryKey: ["suggestions"] }),
         queryClient.invalidateQueries({ queryKey: ["list"] }),
         queryClient.invalidateQueries({ queryKey: ["createdLists"] }),
         queryClient.invalidateQueries({ queryKey: ["savedLists"] }),
-        queryClient.invalidateQueries({ queryKey: ["listGames"] }),
       ]);
     },
   });

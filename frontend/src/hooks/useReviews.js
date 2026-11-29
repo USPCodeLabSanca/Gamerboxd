@@ -12,6 +12,7 @@ import {
   findUserGameReview,
   getReview,
   getUserReviews,
+  getReviewStatuses,
   hasLikedReview,
   setReviewLike,
 } from "../services/reviewService";
@@ -45,6 +46,18 @@ export function useUserGameReview(game) {
     queryFn: () => findUserGameReview(me.user_id, game),
     enabled: !!me && !!game,
     retry: false,
+  });
+}
+
+export function useReviewStatuses(games) {
+  const { data: me } = useMe();
+  const ids = [...new Set(games.map(game => game.id))].sort((a, b) => a - b);
+  return useQuery({
+    queryKey: ["reviews", "statuses", me?.user_id, ids],
+    queryFn: ({ signal }) => getReviewStatuses(ids, signal),
+    enabled: !!me?.user_id && ids.length > 0,
+    staleTime: 120_000,
+    select: rows => Object.fromEntries(rows.map(row => [row.game_id, row])),
   });
 }
 
@@ -89,5 +102,14 @@ export function useDeleteReview() {
   return useReviewMutation(deleteReview);
 }
 export function useSetReviewLike() {
-  return useReviewMutation(setReviewLike);
+  return useListLikeMutation();
+}
+
+// Liking a review does not change game ratings or a user's game collection.
+function useListLikeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setReviewLike,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["reviews"], predicate: query => query.queryKey[1] !== "statuses" && query.queryKey[1] !== "game" }),
+  });
 }

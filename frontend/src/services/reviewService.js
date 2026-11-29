@@ -54,3 +54,9 @@ export async function setReviewLike({ reviewId, liked }) {
     const res = liked ? await api.post(`/reviews/like/${reviewId}`) : await api.delete(`/reviews/like/${reviewId}`);
     return res.data;
 }
+
+// One request per visible page, not one request per card.
+export async function getReviewStatuses(gameIds, signal) {
+    const res = await api.post('/reviews/status', { game_ids: gameIds }, { signal });
+    return res.data;
+}
