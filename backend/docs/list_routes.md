@@ -453,7 +453,7 @@ Busca de forma paginada listas criadas por usuários do gameboxd que possuam o g
 
 | Parâmetro | Tipo   | Descrição         |
 |-----------|--------|-------------------|
-| `game_id` | string | ID único do game que precisa estar na lista |
+| `game_id` | int | ID único do game que precisa estar na lista |
 
 ### Query Parameters ([Paginação](./routes.md#rotas-paginadas))
 

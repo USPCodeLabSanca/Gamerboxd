@@ -11,6 +11,8 @@
 - [DELETE `/reviews/like/{review_id}` — Remover like de review](#delete-reviewslikereview_id--remover-like-de-review)
 - [GET `/reviews/like/users/{review_id}` — Ver quem deu like na review](#get-reviewslikeusersreview_id--ver-quem-deu-like-na-review)
 - [GET `/reviews/like/reviews` — Ver as reviews para as quais um usuário deu like](#get-reviewslikereviews--ver-as-reviews-para-as-quais-um-usuário-deu-like)
+- [GET `/reviews/search` — Busca listas do gamerboxd](#get-reviewssearch--busca-listas-do-gamerboxd)
+- [GET `/reviews/search/{game_id}` — Busca reviews do gamerboxd que são sobre um game específico](#get-reviewssearchgame_id--busca-reviews-do-gamerboxd-que-são-sobre-um-game-específico)
 ---
 
 ## POST `/reviews` — Criar review
@@ -347,3 +349,64 @@ Retorna schema **\_\_PAGE_RESULT\_\_**, onde o content é uma lista de schemas [
 | `401`  | ✅     | Usuário não autenticado    |
 | `422`  | ❌     | Query parameters inválidos |
 | `500`  | ❌     | Erro interno               |
+
+
+## GET `/reviews/search` — Busca listas do gamerboxd
+
+Busca de forma paginada reviews criadas por usuários do gamerboxd.
+
+**Regras e comportamentos:**
+- **Não requer login**
+
+### Query Parameters ([Paginação](./routes.md#rotas-paginadas))
+
+**\_\_PAGE_QUERY\_\_**:
+- search busca por possíveis titulos dos games sobre os quais as reviews são
+- order padrão é `!like_count`, que mostra as reviews com maior quantidade de likes. Os orders possíveis são: `["created_at", "!created_at", "like_count", "!like_count", "title", "!title"]`.
+
+### Resposta de Sucesso — `200`
+
+Retorna schema **\_\_PAGE_RESULT\_\_**, onde o content é uma lista de schemas [**\_\_REVIEW\_\_**](./routes.md#__review__).
+
+### [Erros](./routes.md#erros) possíveis
+
+| Status | HR     | Causa                                       |
+|--------|--------|---------------------------------------------|
+| `422`  | ❌     | Query parameters inválidos                  |
+| `500`  | ❌     | Erro interno                                |
+
+---
+
+
+## GET `/reviews/search/{game_id}` — Busca reviews do gamerboxd que são sobre um game específico
+
+Busca de forma paginada reviews criadas por usuários do gameboxd que possuam o game do path.
+
+**Regras e comportamentos:**
+- **Não requer login**
+
+### Path Parameter
+
+| Parâmetro | Tipo   | Descrição         |
+|-----------|--------|-------------------|
+| `game_id` | int | ID único do game sobre o qual a review tem que ser |
+
+### Query Parameters ([Paginação](./routes.md#rotas-paginadas))
+
+**\_\_PAGE_QUERY\_\_**:
+- search busca por possíveis titulos dos games sobre os quais as reviews são
+- order padrão é `!like_count`, que mostra as reviews com maior quantidade de likes. Os orders possíveis são: `["created_at", "!created_at", "like_count", "!like_count", "title", "!title"]`.
+
+### Resposta de Sucesso — `200`
+
+Retorna schema **\_\_PAGE_RESULT\_\_**, onde o content é uma lista de schemas [**\_\_REVIEW\_\_**](./routes.md#__review__).
+
+### [Erros](./routes.md#erros) possíveis
+
+| Status | HR     | Causa                                       |
+|--------|--------|---------------------------------------------|
+| `404`  | ✅     | Game não encontrado                         |
+| `422`  | ❌     | Query parameters inválidos                  |
+| `500`  | ❌     | Erro interno                                |
+
+---
