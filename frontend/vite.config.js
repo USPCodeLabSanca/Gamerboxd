@@ -14,6 +14,33 @@ export default defineConfig(({ mode }) => ({
         target: "https://media.rawg.io",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/rawg-images/, ""),
+        configure: (proxy) => {
+          proxy.on("proxyReq", (request) => {
+            request.removeHeader("cookie");
+            request.removeHeader("authorization");
+          });
+        },
+      },
+    },
+  },
+
+  preview: {
+    proxy: {
+      "/gamerboxd/api": {
+        target: "http://localhost:8000",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/gamerboxd\/api/, ""),
+      },
+      "/gamerboxd/rawg-images": {
+        target: "https://media.rawg.io",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/gamerboxd\/rawg-images/, ""),
+        configure: (proxy) => {
+          proxy.on("proxyReq", (request) => {
+            request.removeHeader("cookie");
+            request.removeHeader("authorization");
+          });
+        },
       },
     },
   },

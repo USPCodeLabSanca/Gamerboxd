@@ -14,13 +14,15 @@ export default function Catalogo() {
   } = useGames({ pageSize: 10 });
   const catalogGames = fewGames?.games ?? [];
 
-  const items = catalogGames.map((game) => ({
-    src: game.picture.replace(
-        "https://media.rawg.io",
-        "/rawg-images"
-    ),
-    alt: game.title,
-  }));
+  const items = catalogGames
+    .filter((game) => typeof game.picture === "string" && game.picture.startsWith("https://media.rawg.io/"))
+    .map((game) => ({
+      src: game.picture.replace(
+        "https://media.rawg.io/",
+        `${import.meta.env.BASE_URL}rawg-images/`
+      ),
+      alt: game.title,
+    }));
 
   if (isPending)
     return <p className="text-white text-2xl font-semibold">Carregando</p>;
@@ -32,8 +34,7 @@ export default function Catalogo() {
       </p>
     );
 
-  console.log(fewGames);
-  console.log(items);
+  if (!items.length) return <p className="text-white text-center">Nenhum jogo disponível.</p>;
 
   return (
     <>
