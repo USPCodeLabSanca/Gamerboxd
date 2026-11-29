@@ -9,6 +9,8 @@ import UserLists from "./Sections/UserLists";
 import { useGetUser } from "../../hooks/useUsers";
 import { useParams } from "react-router-dom";
 import { getErrorMessage } from "../../api/errors";
+import PageContainer from "../../components/ui/PageContainer";
+import { Loading, ErrorState } from "../../components/ui/States";
 
 function renderActiveTab(activeTab, user, setActiveTab) {
   switch (activeTab) {
@@ -41,48 +43,18 @@ function renderActiveTab(activeTab, user, setActiveTab) {
 }
 
 export default function ProfilePage() {
-  const [activeTab, setActiveTab] = useState("home");
   const { user_id } = useParams();
-  const { data: user, isLoading, isError, error } = useGetUser(user_id);
+  return <ProfileContent key={user_id} userId={user_id}/>;
+}
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-b from-cinza to-black text-white font-semibold">
-        <div className="bg-roxo p-6 rounded-lg shadow-lg text-center">
-          <p>Carregando...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-b from-cinza to-black text-white font-semibold">
-        <div className="bg-red-500 p-6 rounded-lg shadow-lg text-center">
-          <p>{getErrorMessage(error)}</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    // Container Mestre: Ocupa no mínimo a tela toda, fundo escuro, flex em coluna
-    <div className="min-h-screen bg-linear-to-b from-cinza to-black text-white flex flex-col font-sans">
-      {/* 2. Área Principal de Conteúdo */}
-      {/* O flex-1 faz o main ocupar o restante da tela caso falte conteúdo */}
-      {/* pt-20 compensa a altura da Navbar caso ela seja "fixed" no topo */}
-      <main className="flex-1 flex flex-col items-center w-full pt-20 pb-16">
-        <section>
-          <ProfileHeader key={user_id} user={user} />
-        </section>
-        <section>
-          <ProfileNavBar activeTab={activeTab} onTabChange={setActiveTab} />
-        </section>
-
-        <div className="w-full max-w-6xl flex flex-col gap-10 px-6 items-center">
-          {renderActiveTab(activeTab, user, setActiveTab)}
-        </div>
-      </main>
-    </div>
-  );
+function ProfileContent({userId}) {
+  const [activeTab, setActiveTab] = useState("home");
+  const { data: user, isLoading, isError, error, refetch } = useGetUser(userId);
+  if (isLoading) return <PageContainer><Loading>Carregando perfil...</Loading></PageContainer>;
+  if (isError || !user) return <PageContainer><ErrorState onRetry={refetch}>{error ? getErrorMessage(error) : "Perfil indisponível."}</ErrorState></PageContainer>;
+  return <PageContainer contentClassName="flex flex-col gap-6">
+    <ProfileHeader user={user}/>
+    <ProfileNavBar activeTab={activeTab} onTabChange={setActiveTab}/>
+    <div className="min-w-0 w-full">{renderActiveTab(activeTab, user, setActiveTab)}</div>
+  </PageContainer>;
 }

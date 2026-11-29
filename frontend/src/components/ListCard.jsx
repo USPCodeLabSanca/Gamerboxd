@@ -55,7 +55,7 @@ export default function ListCard({
   return (
     <article
       className={`
-        flex gap-4 p-4
+        min-w-0 flex gap-4 p-4
         bg-dark-card border border-white/10
         rounded-xl hover:border-roxo/50
         transition-colors
@@ -67,7 +67,7 @@ export default function ListCard({
     `}
     >
       {/* Capas sobrepostas */}
-      <Link to={`/lists/${list.list_id}`} className="shrink-0 mx-auto sm:mx-0">
+      <Link to={`/lists/${list.list_id}`} className="shrink-0 max-w-full mx-auto sm:mx-0">
         <OverlappingCovers
           games={games}
           fallback={list.cover_picture}

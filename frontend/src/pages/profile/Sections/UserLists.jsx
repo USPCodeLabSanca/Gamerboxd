@@ -86,7 +86,7 @@ export default function UserLists({ user }) {
                 border-b border-white/10 pb-4
             "
       >
-        <h2 className="text-xl text-white/75">
+        <h2 className="section-title">
           {isOwner ? "Suas listas" : `Listas de ${user.username}`}
         </h2>
 
@@ -95,11 +95,7 @@ export default function UserLists({ user }) {
             type="button"
             onClick={openCreateModal}
             className="
-                            flex items-center justify-center gap-2
-                            px-4 py-2 rounded-lg
-                            bg-roxo hover:brightness-110
-                            text-sm font-medium
-                            hover:cursor-pointer
+                            btn-primary
                         "
           >
             <Plus size={18} />
@@ -118,13 +114,13 @@ export default function UserLists({ user }) {
           <button
             onClick={() => setOriginFilter("created")}
             className={`
-                            px-4 py-2 rounded-md text-sm
+                            min-h-11 px-4 py-2 rounded-lg text-sm border border-transparent
                             transition-colors
                             hover:cursor-pointer
                             ${
                               !showingSaved
                                 ? "bg-roxo text-white"
-                                : "bg-white/5 text-zinc-400 hover:border-2 hover:border-roxo"
+                                : "bg-white/5 text-zinc-400 hover:border-roxo"
                             }
                         `}
           >
@@ -135,13 +131,13 @@ export default function UserLists({ user }) {
             <button
               onClick={() => setOriginFilter("saved")}
               className={`
-                                px-4 py-2 rounded-md text-sm
+                                min-h-11 px-4 py-2 rounded-lg text-sm border border-transparent
                                 transition-colors
                                 hover:cursor-pointer
                                 ${
                                   showingSaved
                                     ? "bg-roxo text-white"
-                                    : "bg-white/5 text-zinc-400 hover:border-2 hover:border-roxo"
+                                    : "bg-white/5 text-zinc-400 hover:border-roxo"
                                 }
                             `}
             >
@@ -155,9 +151,7 @@ export default function UserLists({ user }) {
           onChange={(e) => setSortBy(e.target.value)}
           aria-label="Ordenar listas"
           className="
-                        bg-zinc-900 border border-white/10
-                        rounded-lg px-3 py-2 text-sm
-                        text-white/80 outline-none hover:cursor-pointer
+                        input-field bg-dark-card
                     "
         >
           <option value="!created_at">Mais recentes</option>
@@ -250,7 +244,7 @@ function UserListRow({ list, canEdit, onEdit }) {
           to={`/lists/${list.list_id}`}
           className="
                         text-white font-semibold
-                        hover:text-purple-400
+                        hover:text-roxo
                         transition-colors
                     "
         >
@@ -261,7 +255,7 @@ function UserListRow({ list, canEdit, onEdit }) {
           por{" "}
           <Link
             to={`/profile/${list.creator.user_id}`}
-            className="hover:text-purple-400"
+            className="hover:text-roxo"
           >
             @{list.creator.username}
           </Link>
@@ -293,7 +287,7 @@ function UserListRow({ list, canEdit, onEdit }) {
         </div>
 
         {isBasicList(list) && (
-          <span className="text-xs text-purple-400">Lista automática</span>
+          <span className="text-xs text-roxo">Lista automática</span>
         )}
       </div>
 
@@ -307,7 +301,7 @@ function UserListRow({ list, canEdit, onEdit }) {
           className="
                         p-2 rounded-lg text-zinc-400
                         hover:bg-white/10
-                        hover:text-purple-400
+                        hover:text-roxo
                         transition-colors
                     "
         >

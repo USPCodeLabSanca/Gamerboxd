@@ -8,7 +8,9 @@ import {
 
 import Card from "../../components/gameCard";
 import Review from "../../components/gameReview";
-import list from "../../assets/icons/lista.svg";
+import { ListPlus, CheckCircle2, Star } from "lucide-react";
+import PageContainer from "../../components/ui/PageContainer";
+import { Loading, ErrorState, EmptyState } from "../../components/ui/States";
 import ReviewModal from "../../components/ReviewModal";
 
 import { useMe } from "../../hooks/useAuth";
@@ -35,7 +37,7 @@ const fmt = (n) => compact.format(n ?? 0);
 
 export default function GamePage() {
   const { id } = useParams();
-  const { data, isLoading, isError } = useGame(id);
+  const { data, isLoading, isError, refetch } = useGame(id);
   const game = data ? toCardGame(data) : null;
 
   const { data: me, isPending: authPending } = useMe();
@@ -96,19 +98,8 @@ export default function GamePage() {
     });
   }
 
-  if (isLoading)
-    return (
-      <div className="bg-linear-to-b from-cinza to-black min-h-screen flex items-center justify-center">
-        <p className="text-white text-4xl">Carregando...</p>
-      </div>
-    );
-
-  if (isError || !game)
-    return (
-      <div className="bg-linear-to-b from-cinza to-black min-h-screen flex items-center justify-center">
-        <p className="text-white text-4xl">Jogo não encontrado</p>
-      </div>
-    );
+  if (isLoading) return <PageContainer><Loading>Carregando jogo...</Loading></PageContainer>;
+  if (isError || !game) return <PageContainer><ErrorState onRetry={refetch}>Não foi possível carregar o jogo.</ErrorState></PageContainer>;
 
   return (
     <>
@@ -122,7 +113,7 @@ export default function GamePage() {
       />
       <div className="relative min-h-screen overflow-x-hidden bg-linear-to-b from-cinza to-black">
         <Backdrop src={game.url} />
-        <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-20 pt-36 pb-16">
+        <div className="site-shell relative z-10 pt-28 sm:pt-32 pb-16">
           <GameHero
             game={{
               ...game,
@@ -164,9 +155,9 @@ export default function GamePage() {
               {getErrorMessage(completeError)}
             </p>
           )}
-          <div className="mt-20 grid grid-cols-1 gap-12 lg:grid-cols-3">
-            <div className="mb-10 min-w-0 lg:col-span-2 text-white flex flex-col gap-4">
-              <h2 className="border-b border-white py-2">
+          <div className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 text-white flex flex-col gap-4">
+              <h2 className="section-title border-b border-white/10 pb-3">
                 {selectedId ? "Review selecionada" : "Sua review"}
               </h2>
               {own.error && (
@@ -178,7 +169,7 @@ export default function GamePage() {
               {selected.error && (
                 <p role="alert">{getErrorMessage(selected.error)}</p>
               )}
-              {!me && <Link to="/login">Entre para avaliar este jogo.</Link>}
+              {!me && <Link to="/login" className="section-link">Entre para avaliar este jogo.</Link>}
               {(selected.isLoading || own.isLoading) && (
                 <p>Carregando review...</p>
               )}
@@ -196,7 +187,7 @@ export default function GamePage() {
                 !selectedId && own.data && <Review review={own.data} />
               )}
               {me && own.data === null && !selectedId && (
-                <p>Você ainda não avaliou este jogo.</p>
+                <EmptyState title="Você ainda não avaliou este jogo."/>
               )}
             </div>
             <GameLists
@@ -243,121 +234,27 @@ function GameHero({
   completePending,
   canComplete,
 }) {
-  const [hovered, setHovered] = useState(null);
-
-  const hoverProps = (name) => ({
-    onMouseEnter: () => setHovered(name),
-    onMouseLeave: () => setHovered(null),
-    onFocus: () => setHovered(name),
-    onBlur: () => setHovered(null),
-  });
-
-  const fx = (name) => (hovered === name ? "scale-105" : "");
-
-  return (
-    <div className="flex flex-col items-center gap-10 md:flex-row md:items-start">
-      <div className="w-60 shrink-0">
-        <Card game={game} status={hasReview} />
-        <div className="mt-3 flex justify-center gap-5 text-xs text-white/70">
-          <Counter
-            icon={<IconCheck />}
-            value={game.totalCompleted}
-            label="completaram"
-          />
-          <Counter
-            icon={<IconMessage />}
-            value={game.totalReviews}
-            label="avaliações"
-          />
-          <Counter
-            icon={<IconHeart />}
-            value={game.totalLikes}
-            label="curtidas"
-          />
-        </div>
-      </div>
-
-      <div className="flex w-full flex-1 flex-col gap-6 md:pt-24">
-        <h1 className="text-3xl font-bold leading-tight text-white md:text-4xl">
-          {game.title}
-          {game.year && (
-            <span className="ml-3 text-xl font-normal text-white/60">
-              {game.year}
-            </span>
-          )}
-        </h1>
-        <RatingBox game={game} onAvaliar={onAvaliar} canReview={canReview} />
-      </div>
-
-      <div className="flex w-full flex-col gap-2 text-sm font-semibold text-white md:w-72 md:shrink-0 md:pt-24">
-        <button
-          disabled={!canReview}
-          onClick={onAvaliar}
-          {...hoverProps("avalie")}
-          className={`h-11 w-full cursor-pointer rounded-sm bg-roxo/80 shadow-md transition-all duration-200 hover:bg-roxo ${fx("avalie")}`}
-        >
-          {hasReview ? "EDITAR REVIEW" : "AVALIE"}
-        </button>
-
-        <button
-          type="button"
-          disabled={!canComplete || completePending}
-          onClick={onCompleto}
-          aria-pressed={completo}
-          {...hoverProps("completei")}
-          className={`
-        group relative flex h-11 w-full
-        cursor-pointer items-center justify-center
-        overflow-hidden rounded-sm shadow-md
-        transition-all duration-200
-        disabled:opacity-50
-        disabled:cursor-not-allowed
-
-        ${completo ? "bg-amarelo font-bold" : "bg-amarelo/90"}
-
-        ${fx("completei")}
-    `}
-        >
-          {!completo && !completePending && (
-            <span
-              className="
-            absolute inset-0 block h-full w-full
-            -translate-x-full -skew-x-12
-            bg-linear-to-r from-transparent
-            via-white/80 to-transparent
-            transition-transform duration-1000
-            ease-out group-hover:translate-x-full
-        "
-            />
-          )}
-
-          <span className="relative z-10">
-            {completePending
-              ? "SALVANDO..."
-              : completo
-                ? "✓ COMPLETEI"
-                : "COMPLETEI"}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={onAddToList}
-          {...hoverProps("lista")}
-          className={`
-        flex h-11 w-full cursor-pointer
-        items-center justify-center gap-2
-        rounded-sm bg-verde/90 shadow-md
-        transition-all duration-200
-        hover:bg-verde
-        ${fx("lista")}
-    `}
-        >
-          <img src={list} alt="" className="h-5" />
-          ADICIONAR À LISTA
-        </button>
+  return <section className="grid items-start gap-6 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_260px]">
+    <div className="w-full max-w-72 mx-auto sm:max-w-none min-w-0">
+      <Card game={game} status={hasReview}/>
+      <div className="mt-3 flex flex-wrap justify-center gap-3 text-xs text-zinc-300">
+        <Counter icon={<IconCheck/>} value={game.totalCompleted} label="completaram"/>
+        <Counter icon={<IconMessage/>} value={game.totalReviews} label="avaliações"/>
+        <Counter icon={<IconHeart/>} value={game.totalLikes} label="curtidas"/>
       </div>
     </div>
-  );
+    <div className="min-w-0 flex flex-col gap-5 sm:pt-5">
+      <p className="eyebrow">Detalhes do jogo</p>
+      <h1 className="page-title wrap-break-word">{game.title}{game.year && <span className="ml-3 text-lg font-normal text-zinc-400">{game.year}</span>}</h1>
+      <RatingBox game={game} onAvaliar={onAvaliar} canReview={canReview}/>
+    </div>
+    <div className="surface-card p-4 flex flex-col gap-3 sm:col-span-2 xl:col-span-1">
+      <p className="text-sm font-semibold text-zinc-300">Sua jornada</p>
+      <button type="button" disabled={!canReview} onClick={onAvaliar} className="btn-primary w-full"><Star size={18}/>{hasReview ? "Editar review" : "Avaliar jogo"}</button>
+      <button type="button" disabled={!canComplete || completePending} onClick={onCompleto} aria-pressed={completo} className={`btn-secondary w-full ${completo ? "!bg-amarelo !text-[#19160a] !border-amarelo" : "!text-amarelo !border-amarelo/30 hover:!bg-amarelo/10"}`}><CheckCircle2 size={18}/>{completePending ? "Salvando..." : completo ? "Completado" : "Completei"}</button>
+      <button type="button" onClick={onAddToList} className="btn-secondary w-full !text-[#9cda6a] !border-verde/35 hover:!bg-verde/10"><ListPlus size={18}/> Adicionar à lista</button>
+    </div>
+  </section>;
 }
 
 function RatingBox({ game, onAvaliar, canReview }) {

@@ -36,7 +36,7 @@ export default function ListDetail() {
   return (
     <div className="page-container">
       <main className="page-content">
-        <Link to="/lists" className="text-sm text-zinc-400 hover:text-roxo">
+        <Link to="/lists" className="section-link">
           ← Voltar para listas
         </Link>
 

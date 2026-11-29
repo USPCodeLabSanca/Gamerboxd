@@ -50,28 +50,22 @@ export default function ProfileHeader({ user }) {
   }
 
   return (
-    <div className="w-6xl flex flex-col items-center justify-center shadow-lg">
+    <div className="w-full min-w-0 flex flex-col gap-4">
       {/* 1. Área do Banner e Informações Principais */}
-      <div className="relative w-full h-96 rounded-lg overflow-hidden">
+      <div className="surface-card relative w-full min-h-64 sm:min-h-80 flex flex-col justify-end isolate">
         {/* Imagem de Fundo (Placeholder) */}
         <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={
-            user.banner
-              ? { backgroundImage: `url(${user.banner})` }
-              : {
-                  backgroundImage:
-                    "url('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80')",
-                }
-          }
+          className="absolute inset-0 -z-10 rounded-xl bg-cover bg-center"
+          style={user.banner ? { backgroundImage: `url(${user.banner})` } : { backgroundImage: "linear-gradient(135deg, #32275e, #181818 70%)" }}
         />
 
+        <div aria-hidden="true" className="absolute inset-0 -z-10 rounded-xl bg-linear-to-t from-black/95 via-black/45 to-black/10"/>
         {/* Contêiner de Informações (Nome, Avatar e Stats) */}
-        <div className="absolute bottom-0 w-full px-8 pb-4 flex items-end justify-between">
+        <div className="w-full p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-28 sm:pt-36">
           {/* Lado Esquerdo: Avatar, Nome e Botão */}
-          <div className="flex items-center gap-5 bg-cinza/30 rounded-full px-6 py-2">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
             {/* Avatar Circular */}
-            <div className="w-24 h-24 rounded-full bg-[#4a4d5a] border-4 border-[#2c2c2c] flex items-center justify-center overflow-hidden z-10">
+            <div className="size-16 sm:size-24 shrink-0 rounded-full bg-dark-card border-4 border-white/15 flex items-center justify-center overflow-hidden">
               {user.pfp ? (
                 <img
                   src={user.pfp}
@@ -84,20 +78,20 @@ export default function ProfileHeader({ user }) {
             </div>
 
             {/* Username e Botão de Editar */}
-            <div className="flex flex-col items-start gap-1 pb-1">
-              <h1 className="text-2xl font-bold text-white tracking-wide">
+            <div className="min-w-0 flex flex-col items-start gap-2">
+              <h1 className="text-xl sm:text-3xl font-bold text-white wrap-break-word">
                 @{user.username}
               </h1>
               {dono && (
                 <button
                   onClick={() => setIsEditModalOpen(true)}
-                  className="bg-roxo hover:bg-roxo/80 text-white text-xs font-semibold px-4 py-1 rounded-full transition-colors hover:cursor-pointer"
+                  className="btn-primary"
                 >
-                  editar perfil
+                  Editar perfil
                 </button>
               )}
               {!dono && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleFollowToggle}
@@ -106,9 +100,7 @@ export default function ProfileHeader({ user }) {
                       blockMutation.isPending ||
                       blockMutation.isSuccess
                     }
-                    className="bg-roxo hover:bg-roxo/80 text-white text-xs
-                 font-semibold px-4 py-1 rounded-full
-                 transition-colors disabled:opacity-50"
+                    className={segue ? "btn-secondary" : "btn-primary"}
                   >
                     {isPending
                       ? "Carregando..."
@@ -127,7 +119,7 @@ export default function ProfileHeader({ user }) {
                         blockMutation.isPending || blockMutation.isSuccess
                       }
                       onClick={() => setBlockMenuIsOpen((prev) => !prev)}
-                      className="p-1 rounded-full bg-black/40 hover:bg-black/60"
+                      className="btn-secondary"
                     >
                       <Ellipsis size={20} />
                     </button>
@@ -135,7 +127,7 @@ export default function ProfileHeader({ user }) {
                     {blockMenuIsOpen && (
                       <div
                         className="absolute left-0 bottom-full mb-2
-                        w-48 bg-cinza rounded-lg shadow-xl
+                        w-48 bg-dark-card rounded-lg shadow-xl
                         border border-gray-700 z-30 p-1"
                       >
                         <button
@@ -172,8 +164,7 @@ export default function ProfileHeader({ user }) {
 
           {/* Lado Direito: Estatísticas (Listas, Seguidores, Seguindo) */}
           <div
-            className="flex items-center gap-6 pb-2 pr-10
-                bg-cinza/30 rounded-full px-6 py-2"
+            className="flex shrink-0 items-center gap-2 self-start sm:self-end rounded-xl bg-black/35 border border-white/10 p-1"
           >
             {stats.map((stat, index) => (
               <React.Fragment key={stat.label}>
@@ -192,7 +183,7 @@ export default function ProfileHeader({ user }) {
                   </span>
 
                   <span
-                    className="text-gray-200 text-lg
+                    className="text-zinc-300 text-xs
                                  group-hover:text-white
                                  transition-colors"
                   >
@@ -209,7 +200,7 @@ export default function ProfileHeader({ user }) {
         </div>
       </div>
       {(user.bio || dono) && (
-        <div className="w-full mt-4 px-6 py-4 bg-cinza/30 rounded-lg">
+        <div className="surface-card w-full px-4 sm:px-6 py-4">
           <h2 className="text-sm font-semibold text-gray-400 mb-2">
             Sobre mim
           </h2>
