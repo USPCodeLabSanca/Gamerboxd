@@ -3,7 +3,6 @@ import { Search, Menu, X, User } from "lucide-react";
 import { useState } from "react";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useMe, useLogout } from "../hooks/useAuth";
-import { useGetUser } from "../hooks/useUsers";
 
 export default function Navbar() {
   const { scrollY } = useScroll();
@@ -15,7 +14,6 @@ export default function Navbar() {
   const { data: user, isLoading, isError } = useMe();
   const isLogged = !!user;
 
-  const { data: profile } = useGetUser(user?.user_id);
 
   const logout = useLogout();
 
@@ -48,7 +46,7 @@ export default function Navbar() {
     { to: "/lists", label: "Listas" },
     { to: "/members", label: "Membros" },
     !isLoading &&
-      isLogged && { to: `/profile/${user.user_id}`, label: "Perfil", imagem: true, src: profile?.pfp },
+      isLogged && { to: `/profile/${user.user_id}`, label: "Perfil", imagem: true, src: user?.pfp },
     !isLoading && !isLogged && { to: "/login", label: "Login" },
     !isLogged && !isLoading && { to: "/register", label: "Cadastre-se" },
   ].filter(Boolean); // Remove itens nulos ou falsos

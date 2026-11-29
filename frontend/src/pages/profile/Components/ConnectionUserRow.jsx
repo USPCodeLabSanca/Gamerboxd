@@ -2,7 +2,6 @@ import { User } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import {
-    useGetUser,
     useFollowUser,
     useUnfollowUser
 } from "../../../hooks/useUsers";
@@ -11,21 +10,14 @@ import { getErrorMessage } from "../../../api/errors";
 
 export default function ConnectionUserRow({ user, onClose }) {
 
-    const {
-        data: userDetails,
-        isLoading,
-        isFetching,
-        isError
-    } = useGetUser(user.user_id);
-
     const followMutation = useFollowUser(user.user_id);
     const unfollowMutation = useUnfollowUser(user.user_id);
 
-    const dono = userDetails?.rel === 40;
+    const dono = user.rel === 40;
 
     const segue =
-        userDetails?.rel === 10 ||
-        userDetails?.rel === 30;
+        user.rel === 10 ||
+        user.rel === 30;
 
     const isPending =
         followMutation.isPending ||
@@ -62,6 +54,8 @@ export default function ConnectionUserRow({ user, onClose }) {
                         {user.pfp ? (
                             <img
                                 src={user.pfp}
+                                loading="lazy"
+                                decoding="async"
                                 alt={user.username}
                                 className="w-full h-full object-cover"
                             />
@@ -88,12 +82,7 @@ export default function ConnectionUserRow({ user, onClose }) {
                 </Link>
 
                 {/* Botão de seguir */}
-                {isLoading ? (
-
-                    <div className="w-24 h-8 rounded-full
-                                    bg-white/10 animate-pulse" />
-
-                ) : isError || !userDetails ? (
+                {user.rel == null || user.rel < 0 ? (
 
                     <span className="text-xs text-gray-400">
                         Indisponível
@@ -104,7 +93,7 @@ export default function ConnectionUserRow({ user, onClose }) {
                     <button
                         type="button"
                         onClick={handleFollowToggle}
-                        disabled={isPending || isFetching}
+                        disabled={isPending}
                         className={`text-xs font-semibold px-4 py-2
                                     rounded-full transition-colors
                                     shrink-0 disabled:opacity-50

@@ -248,12 +248,13 @@ async def DB_attach_list_previews(conn, lists):
             g.game_id, g.title, g.picture, g.year
         FROM unnest($1::varchar[]) AS ids(list_id)
         LEFT JOIN LATERAL (
-            SELECT g.id AS game_id, g.title, g.picture, g.year
+            SELECT g.id AS game_id, g.title, g.picture, g.year, lc.created_at
             FROM ListContent lc JOIN Games g ON g.id = lc.game
             WHERE lc.list = ids.list_id
             ORDER BY lc.created_at DESC, lc.game DESC
             LIMIT 4
         ) g ON true
+        ORDER BY ids.list_id, g.created_at DESC, g.game_id DESC
     """, [item.list_id for item in lists])
     by_id = {item.list_id: item for item in lists}
     for row in rows:

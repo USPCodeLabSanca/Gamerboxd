@@ -69,17 +69,11 @@ export function useFollowUser(userId) {
 
   return useMutation({
     mutationFn: () => followUser(userId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
-      queryClient.invalidateQueries({ queryKey: ["followings"] });
-      queryClient.invalidateQueries({ queryKey: ["followers"] });
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["suggestions"] });
-      queryClient.invalidateQueries({ queryKey: ["list"] });
-      queryClient.invalidateQueries({ queryKey: ["createdLists"] });
-      queryClient.invalidateQueries({ queryKey: ["savedLists"] });
-      queryClient.invalidateQueries({ queryKey: ["listGames"] });
-    },
+    onSuccess: () => Promise.all(
+      ["user", "followings", "followers", "users", "suggestions", "list", "createdLists", "savedLists", "listGames", "reviews"].map(key =>
+        queryClient.invalidateQueries({ queryKey: [key] })
+      )
+    ),
   });
 }
 
@@ -88,23 +82,18 @@ export function useUnfollowUser(userId) {
 
   return useMutation({
     mutationFn: () => unfollowUser(userId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
-      queryClient.invalidateQueries({ queryKey: ["followings"] });
-      queryClient.invalidateQueries({ queryKey: ["followers"] });
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["suggestions"] });
-      queryClient.invalidateQueries({ queryKey: ["list"] });
-      queryClient.invalidateQueries({ queryKey: ["createdLists"] });
-      queryClient.invalidateQueries({ queryKey: ["savedLists"] });
-      queryClient.invalidateQueries({ queryKey: ["listGames"] });
-    },
+    onSuccess: () => Promise.all(
+      ["user", "followings", "followers", "users", "suggestions", "list", "createdLists", "savedLists", "listGames", "reviews"].map(key =>
+        queryClient.invalidateQueries({ queryKey: [key] })
+      )
+    ),
   });
 }
 
 export function useGetFollowers(userId, filters = {}) {
+  const { data: me } = useMe();
   return useInfiniteQuery({
-    queryKey: ["followers", userId, filters],
+    queryKey: ["followers", userId, me?.user_id, filters],
     queryFn: ({ pageParam }) =>
       getFollowers(userId, {
         ...filters,
@@ -115,13 +104,14 @@ export function useGetFollowers(userId, filters = {}) {
       return lastPage.next_url ?? undefined;
     },
     retry: false,
-    enabled: !!userId,
+    enabled: !!userId && !!me?.user_id,
   });
 }
 
 export function useGetFollowings(userId, filters = {}) {
+  const { data: me } = useMe();
   return useInfiniteQuery({
-    queryKey: ["followings", userId, filters],
+    queryKey: ["followings", userId, me?.user_id, filters],
     queryFn: ({ pageParam }) =>
       getFollowings(userId, {
         ...filters,
@@ -132,7 +122,7 @@ export function useGetFollowings(userId, filters = {}) {
       return lastPage.next_url ?? undefined;
     },
     retry: false,
-    enabled: !!userId,
+    enabled: !!userId && !!me?.user_id,
   });
 }
 
@@ -183,8 +173,10 @@ export function useUnblockUser(userId) {
 }
 
 export function useGetBlocks(filters = {}) {
+  const { data: me } = useMe();
   return useInfiniteQuery({
-    queryKey: ["blocks", filters],
+    queryKey: ["blocks", me?.user_id, filters],
+    enabled: !!me?.user_id,
     queryFn: ({ pageParam }) =>
       getBlocks({
         ...filters,

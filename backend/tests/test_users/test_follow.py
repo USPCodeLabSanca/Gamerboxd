@@ -163,7 +163,7 @@ def test_follow_pagination(direction, pagination_tests, users, create_account, f
         return usernames
 
     seed.cleanup = create_account.cleanup
-    seed.expected_content = ["user_id", "username", "pfp", "reviews", "lists", "liked", "followers", "followeds"]
+    seed.expected_content = ["user_id", "username", "pfp", "reviews", "lists", "liked", "followers", "followeds", "rel"]
     seed.valid_orders = ["created_at", "username"]
     seed.searches = ["Alex", "Beto", "Carla"]
     seed.return_obj = "username"
@@ -174,3 +174,15 @@ def test_follow_pagination(direction, pagination_tests, users, create_account, f
         seed = seed,
         require_login = True
     )
+
+
+
+def test_connections_include_viewer_relationship(users, follow_request):
+    owner, follower = users("RelOwner"), users("RelFollower")
+    assert follow_request(follower, owner).status_code == 200
+    response = requests.get(f"{BASE_URL_USERS}/follow/followers/{owner.user_id}", cookies=owner.cookies)
+    assert response.status_code == 200, response.text
+    assert next(u for u in response.json()["content"] if u["user_id"] == follower.user_id)["rel"] == 20
+    assert follow_request(owner, follower).status_code == 200
+    response = requests.get(f"{BASE_URL_USERS}/follow/followers/{owner.user_id}", cookies=owner.cookies)
+    assert next(u for u in response.json()["content"] if u["user_id"] == follower.user_id)["rel"] == 30

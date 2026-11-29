@@ -47,7 +47,8 @@ async def logout(jwt_config = Depends(dep.get_jwt_config)):
 async def who_am_i(user_id: str = Depends(dep.require_login), conn = Depends(dep.get_conn)):
     """Envia o user_id do usuário de volta para o frontend"""
 
-    user_email = await DB_read_user_column(conn, column="email", user_id=user_id)
+    user = await conn.fetchrow("SELECT email, username, pfp FROM Users WHERE id = $1", user_id)
 
-    return JSONResponse({"message": "Encontramos o usuário!", "user_id": user_id, "email":user_email})
+    return JSONResponse({"message": "Encontramos o usuário!", "user_id": user_id,
+                         **dict(user)})
 

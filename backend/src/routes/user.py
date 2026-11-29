@@ -135,6 +135,29 @@ async def unfollow_user(user_id: str = Depends(dep.user_id_exists), conn = Depen
     return JSONResponse({"message":"Conta desseguida com sucesso!"})
 
 
+async def _connection_page_with_relationships(conn, page, viewer_id, url):
+    """Add viewer-relative relationship without fetching each user's full profile."""
+    page = pag.convert_cursors_to_paths(page, url)
+    payload = page.model_dump()
+    if not page.content:
+        return payload
+    rows = await conn.fetch("""
+        SELECT u.id, CASE
+            WHEN u.id = $1 THEN 40
+            WHEN EXISTS (SELECT 1 FROM Blocks b WHERE b.blocker = u.id AND b.blocked = $1) THEN -20
+            WHEN EXISTS (SELECT 1 FROM Blocks b WHERE b.blocker = $1 AND b.blocked = u.id) THEN -10
+            ELSE
+                10 * (EXISTS (SELECT 1 FROM Follows f WHERE f.follower = $1 AND f.followed = u.id))::int
+                + 20 * (EXISTS (SELECT 1 FROM Follows f WHERE f.follower = u.id AND f.followed = $1))::int
+            END AS rel
+        FROM Users u WHERE u.id = ANY($2::varchar[])
+    """, viewer_id, [user.user_id for user in page.content])
+    relationships = {r["id"]: r["rel"] for r in rows}
+    for item in payload["content"]:
+        item["rel"] = relationships.get(item["user_id"])
+    return payload
+
+
 @user_router.get("/follow/followers/{user_id}")
 async def view_followers(user_id: str = Depends(dep.user_id_exists), user_id_viewer: str = Depends(dep.require_login), conn = Depends(dep.get_conn),
         url = Depends(dep.get_current_url), page_query: pag.PageQuery = Depends(dep.validate_queries(["username", "created_at"], "!created_at"))):
@@ -150,9 +173,7 @@ async def view_followers(user_id: str = Depends(dep.user_id_exists), user_id_vie
     resolve_user_clearence(prev_relationship, uncleared_relationships)
         
     followers_page = await DB_read_user_followers(conn, user_id, page_query)
-    followers_page_with_urls = pag.convert_cursors_to_paths(followers_page, url)
-
-    return JSONResponse(followers_page_with_urls.model_dump())
+    return JSONResponse(await _connection_page_with_relationships(conn, followers_page, user_id_viewer, url))
 
 
 @user_router.get("/follow/followings/{user_id}")
@@ -170,9 +191,7 @@ async def view_followeds(user_id: str = Depends(dep.user_id_exists), user_id_vie
     resolve_user_clearence(prev_relationship, uncleared_relationships)
 
     followings_page = await DB_read_user_followings(conn, user_id, page_query)
-    followings_page_with_urls = pag.convert_cursors_to_paths(followings_page, url)
-
-    return JSONResponse(followings_page_with_urls.model_dump())
+    return JSONResponse(await _connection_page_with_relationships(conn, followings_page, user_id_viewer, url))
 
 
 @user_router.post("/block/{user_id}")
