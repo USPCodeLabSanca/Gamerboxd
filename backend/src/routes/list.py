@@ -7,6 +7,7 @@ from ..services.db_services.list import *
 from ..services.db_services.game import DB_read_game_basic
 from ..utils import pagination as pag
 from ..utils import errors as err
+from ..utils.utils import RelationshipStatus
 from . import dependencies as dep
 
 list_router = APIRouter(prefix="/lists", tags=["list"])
@@ -166,7 +167,7 @@ async def rem_from_list(list_id: str = Depends(dep.list_is_owned_by_auth), game_
 
 
 @list_router.get("/game/{list_id}")
-async def view_list_games(list_id: str, page_query = Depends(dep.validate_queries(["name", "created_at"], "created_at")),
+async def view_list_games(list_id: str, page_query = Depends(dep.validate_queries(["title", "created_at"], "created_at")),
     conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
     """Busca os games que pertencem a uma lista do usuário"""
 
@@ -181,6 +182,32 @@ async def view_list_games(list_id: str, page_query = Depends(dep.validate_querie
     list_games_page_with_urls = pag.convert_cursors_to_paths(list_games_page, path)
 
     return JSONResponse(list_games_page_with_urls.model_dump())
+
+
+@list_router.get("/search")
+async def view_lists(page_query = Depends(dep.validate_queries(["name", "created_at", "save_count"], "!save_count")),
+    conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
+    """Busca listas do gamerboxd"""
+
+    lists_page = await DB_read_lists(conn, user_id, page_query)
+    lists_page_with_urls = pag.convert_cursors_to_paths(lists_page, path)
+
+    return JSONResponse(lists_page_with_urls.model_dump())
+
+
+@list_router.get("/search/{game_id}")
+async def view_lists(game_id: int, page_query = Depends(dep.validate_queries(["name", "created_at", "save_count"], "!save_count")),
+    conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
+    """Busca listas do gamerboxd que contém um certo game"""
+
+    if await DB_read_game_basic(conn, game_id) is None:
+        raise err.QueryError(404, err.GAME_NOT_FOUND_MSG)
+
+    list_games_page = await DB_read_lists_with_game(conn, user_id, game_id, page_query)
+    list_games_page_with_urls = pag.convert_cursors_to_paths(list_games_page, path)
+
+    return JSONResponse(list_games_page_with_urls.model_dump())
+
 
 
 @list_router.get("/{list_id}")

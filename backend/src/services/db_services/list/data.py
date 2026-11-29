@@ -3,7 +3,7 @@ from uuid import uuid4
 from ....models.schemas.list import ListEdit, ListNew, ListOutOverview, ListOutComplete, ListGames
 from ....models.schemas.game import GameOverview
 from ....models.schemas.user import User
-from ....utils.utils import db_query, fix_date
+from ....utils.utils import db_query, fix_date, visible_lists_condition
 from ....utils import pagination as pag
 
 @db_query
@@ -203,11 +203,11 @@ async def DB_read_user_created_lists(conn, user_id: str, clearence: int, page_qu
             (SELECT COUNT(*) FROM SavedLists sl WHERE sl.list = l.id) AS saves,
             (SELECT g.picture FROM Games g 
             LEFT JOIN ListContent lc ON lc.game = g.id 
-            WHERE lc.list = l.id AND g.picture != null ORDER BY lc.created_at ASC 
+            WHERE lc.list = l.id AND g.picture IS NOT NULL ORDER BY lc.created_at ASC 
             LIMIT 1) AS cover,
             {cursor_cols}
             FROM Lists l
-            RIGHT JOIN Users u ON u.id = l.creator
+            JOIN Users u ON u.id = l.creator
             WHERE {where}
             ORDER BY {order_by}
             LIMIT ${len(params)}
@@ -232,4 +232,64 @@ async def DB_read_user_created_lists(conn, user_id: str, clearence: int, page_qu
             current_url=page_query.cursor,
             next_url=pag.encode_tuple_to_cursor((rows[-1]["main_col"], rows[-1]["other_col"])) if has_more else None
         )
+
+
+@db_query
+async def DB_read_lists(conn, user_id: str, page_query: pag.PageQuery):
+    """Busca uma página de listas do gamerboxd"""
+
+    async with conn.transaction():
+
+        clauses = pag.PageClauses(
+            basic_conditions=[(visible_lists_condition("$1"), user_id)],
+            table_alias="l",
+            col2="id",
+            search_col="l.name"
+        )
+
+        # Conta quantas listas criadas pelo usuário correspondem a busca
+        where, order_by, cursor_cols, params = pag.build_where(clauses, page_query, True)
+        total_lists = await conn.fetchval(f'''
+            SELECT COUNT(*)
+            FROM Lists l
+            WHERE {where}
+        ''', *params)
+
+        # Pega uma página de listas criadas
+        where, order_by, cursor_cols, params = pag.build_where(clauses, page_query, False)
+        rows = await conn.fetch(f'''
+            SELECT l.id AS list_id, l.name, u.id AS user_id, u.username, u.pfp, l.privacy,
+            (SELECT COUNT(*) FROM SavedLists sl WHERE sl.list = l.id) AS save_count,
+            (SELECT g.picture FROM Games g 
+            LEFT JOIN ListContent lc ON lc.game = g.id 
+            WHERE lc.list = l.id AND g.picture IS NOT NULL ORDER BY lc.created_at ASC 
+            LIMIT 1) AS cover,
+            {cursor_cols}
+            FROM Lists l
+            JOIN Users u ON u.id = l.creator
+            WHERE {where}
+            ORDER BY {order_by}
+            LIMIT ${len(params)}
+        ''', *params)
+
+        has_more = len(rows) > page_query.page_size
+        rows = list(rows[:page_query.page_size])
+
+        lists = [ListOutOverview(
+            name=r["name"],
+            list_id=r["list_id"],
+            creator=User(user_id=r["user_id"], username=r["username"], pfp=r["pfp"]),
+            saves_count=r["save_count"],
+            cover_picture=r["cover"],
+            privacy=r["privacy"]
+        ) for r in rows]
+
+        return pag.PageResult(
+            total=total_lists,
+            page_len=len(rows),
+            content=lists,
+            current_url=page_query.cursor,
+            next_url=pag.encode_tuple_to_cursor((rows[-1]["main_col"], rows[-1]["other_col"])) if has_more else None
+        )
+
 

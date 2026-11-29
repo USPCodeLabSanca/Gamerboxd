@@ -177,9 +177,9 @@ async def DB_read_user_likes(conn, user_id: str, page_query: pag.PageQuery):
             (SELECT COUNT(*) FROM ReviewLikes rl WHERE rl.usr = r.reviewer) AS like_count,
             {cursor_cols}
             FROM Reviews r
-            RIGHT JOIN Games g ON g.id = r.game
-            RIGHT JOIN Users u ON u.id = r.reviewer
-            RIGHT JOIN ReviewLikes rl ON rl.review = r.id
+            JOIN Games g ON g.id = r.game
+            JOIN Users u ON u.id = r.reviewer
+            JOIN ReviewLikes rl ON rl.review = r.id
             WHERE {where}
             ORDER BY {order_by}
             LIMIT ${len(params)}

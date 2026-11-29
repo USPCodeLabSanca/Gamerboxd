@@ -182,6 +182,20 @@ def is_bio_valid(bio: str | None):
     return bio
 
 
+def is_pfp_valid(pfp: str | None):
+    """Verifica se a pfp está entre os valores válidos que o frontend tem"""
+
+    if (pfp is not None) and (pfp not in [f"avatar{i}" for i in range (1, 15)]):
+        raise err.QueryError(422, "Pfp não está presente no frontend!")
+
+
+def is_banner_valid(banner: str | None):
+    """Verifica se o banner está entre os valores válidos que o frontend tem"""
+    
+    if (banner is not None) and (banner not in [f"banner{i}" for i in range (1, 17)]):
+        raise err.QueryError(422, "Banner não está presente no frontend!")
+
+
 async def is_user_insertion_valid(conn, user: UserNew):
     """Testa se uma conta de usuário ao criar é válida para entrar no DB"""
 
@@ -197,6 +211,8 @@ async def is_user_update_valid(conn, user: UserEdit, user_id: str):
 
     user.username = await is_username_valid(conn, user.username, user_id)
     user.bio = is_bio_valid(user.bio)
+    is_pfp_valid(user.pfp)
+    is_banner_valid(user.banner)
 
     return user
 

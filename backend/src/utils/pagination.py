@@ -68,6 +68,7 @@ def build_where(page_clauses: PageClauses, param_queries: PageQuery, count: bool
         "follower_count": "(SELECT COUNT(*) FROM Follows x WHERE x.followed = u.id)",
         "review_count": "(SELECT COUNT(*) FROM Reviews x WHERE x.reviewer = u.id)",
         "list_count": "(SELECT COUNT(*) FROM Lists x WHERE x.creator = u.id)",
+        "save_count": "(SELECT COUNT(*) FROM SavedLists x WHERE x.list = l.id)"
     }
 
     col1, col2 = col_name(page_clauses.table_alias, param_queries.order), col_name(page_clauses.table_alias, page_clauses.col2)

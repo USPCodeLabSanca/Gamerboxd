@@ -83,3 +83,31 @@ def escape_like(term: str) -> str:
 
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
+
+def visible_lists_condition(viewer: str = "$1"):
+    """Condição SQL espelhando resolve_list_clearence: só listas que o visualizador pode ver"""
+
+    anyone = int(RelationshipStatus.ANY)
+    followed = int(RelationshipStatus.FOLLOWED)
+
+    return f"""(
+        l.creator = {viewer}
+        OR (
+            NOT EXISTS (
+                SELECT 1 FROM Blocks b
+                WHERE (b.blocker = {viewer} AND b.blocked = l.creator)
+                   OR (b.blocker = l.creator AND b.blocked = {viewer})
+            )
+            AND (
+                l.privacy <= {anyone}
+                OR (
+                    l.privacy <= {followed}
+                    AND EXISTS (
+                        SELECT 1 FROM Follows vf
+                        WHERE vf.follower = l.creator AND vf.followed = {viewer}
+                    )
+                )
+            )
+        )
+    )"""
+
