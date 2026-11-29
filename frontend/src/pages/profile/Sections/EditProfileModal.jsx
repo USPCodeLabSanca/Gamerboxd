@@ -75,6 +75,7 @@ export default function EditProfileModal({ user, onClose }) {
             {form.banner ? (
               <img
                 src={form.banner}
+                decoding="async"
                 alt="Preview do banner"
                 className="w-full h-full object-cover"
               />
@@ -88,6 +89,7 @@ export default function EditProfileModal({ user, onClose }) {
               {form.pfp ? (
                 <img
                   src={form.pfp}
+                decoding="async"
                   alt="Preview do avatar"
                   className="w-full h-full object-cover"
                 />
@@ -172,6 +174,8 @@ export default function EditProfileModal({ user, onClose }) {
                   >
                     <img
                       src={avatar.url}
+                      loading="lazy"
+                      decoding="async"
                       alt={avatar.name}
                       className="w-full h-full object-cover"
                     />
@@ -202,6 +206,8 @@ export default function EditProfileModal({ user, onClose }) {
                   >
                     <img
                       src={banner.url}
+                      loading="lazy"
+                      decoding="async"
                       alt={banner.name}
                       className="w-full h-32 object-cover"
                     />

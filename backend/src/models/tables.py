@@ -113,7 +113,8 @@ TABLES = {
             )
         ''',
 
-        '''CREATE INDEX IF NOT EXISTS idx_list_game_created ON ListContent (list, game DESC, created_at DESC)'''
+        '''CREATE INDEX IF NOT EXISTS idx_list_game_created ON ListContent (list, game DESC, created_at DESC)''',
+        '''CREATE INDEX IF NOT EXISTS idx_list_content_recent ON ListContent (list, created_at DESC, game DESC)'''
     ],
 
     "SavedLists": [
@@ -151,7 +152,8 @@ TABLES = {
             )
         ''',
 
-        '''CREATE INDEX IF NOT EXISTS idx_reviews_game ON Reviews (game)'''
+        '''CREATE INDEX IF NOT EXISTS idx_reviews_game ON Reviews (game)''',
+        '''CREATE INDEX IF NOT EXISTS idx_reviews_reviewer_created_id ON Reviews (reviewer, created_at DESC, id DESC)'''
     ],
 
     "ReviewTags":[
@@ -174,7 +176,8 @@ TABLES = {
 
                 PRIMARY KEY(usr, review)
             )
-        '''
+        ''',
+        '''CREATE INDEX IF NOT EXISTS idx_review_likes_review ON ReviewLikes (review)'''
     ],
 }
 

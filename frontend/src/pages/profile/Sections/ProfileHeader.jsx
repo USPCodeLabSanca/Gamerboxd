@@ -61,7 +61,7 @@ export default function ProfileHeader({ user }) {
               ? { backgroundImage: `url(${user.banner})` }
               : {
                   backgroundImage:
-                    "url('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80')",
+                    "url('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1440&q=75')",
                 }
           }
         />
@@ -75,6 +75,7 @@ export default function ProfileHeader({ user }) {
               {user.pfp ? (
                 <img
                   src={user.pfp}
+                  decoding="async"
                   alt="Avatar"
                   className="w-full h-full object-cover"
                 />

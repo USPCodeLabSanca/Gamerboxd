@@ -55,7 +55,7 @@ export default function Navbar() {
     <motion.nav
       animate={{ y: isHidden ? "-100%" : "0%" }}
       transition={{ duration: 0.3, ease: "easeInOut" }}
-      className="w-full bg-black/50 backdrop-blur-md lg:bg-transparent lg:opacity-50 lg:hover:opacity-100 transition-opacity duration-500 text-white py-4 px-4 lg:px-20 flex items-center justify-between fixed top-0 z-50"
+      className="w-full bg-black/50 backdrop-blur-sm lg:backdrop-blur-none lg:bg-transparent lg:opacity-50 lg:hover:opacity-100 transition-opacity duration-500 text-white py-4 px-4 lg:px-20 flex items-center justify-between fixed top-0 z-50"
     >
       {/* Logo */}
       <h4
