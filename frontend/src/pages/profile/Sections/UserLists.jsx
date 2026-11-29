@@ -41,7 +41,7 @@ export default function UserLists({ user }) {
   const createdQuery = useGetCreatedLists(user.user_id, {
     pageSize: 10,
     order: sortBy,
-  });
+  }, !showingSaved);
 
   const savedQuery = useGetSavedLists(
     {

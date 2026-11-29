@@ -39,7 +39,7 @@ export function useGetList(listId) {
   });
 }
 
-export function useGetCreatedLists(userId, filters = {}) {
+export function useGetCreatedLists(userId, filters = {}, enabled = true) {
   const { data: me, isLoading } = useMe();
 
   return useInfiniteQuery({
@@ -55,7 +55,7 @@ export function useGetCreatedLists(userId, filters = {}) {
 
     getNextPageParam: (lastPage) => lastPage.next_url ?? undefined,
 
-    enabled: !!userId && !isLoading,
+    enabled: !!userId && !isLoading && enabled,
 
     retry: false,
   });

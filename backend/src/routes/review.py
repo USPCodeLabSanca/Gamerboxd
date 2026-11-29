@@ -123,9 +123,15 @@ async def get_reviews(user_id: str = Depends(dep.user_id_exists), page_query = D
     created_reviews_page = await DB_read_user_created_reviews(conn, user_id, prev_relationship, page_query)
 
     # Verifica qual o relacionamento do usuário que está vendo com cada review
+    liked_ids = set()
+    if user_id_viewer is not None and created_reviews_page.content:
+        rows = await conn.fetch(
+            "SELECT review FROM ReviewLikes WHERE usr = $1 AND review = ANY($2::varchar[])",
+            user_id_viewer, [cr.review_id for cr in created_reviews_page.content],
+        )
+        liked_ids = {row["review"] for row in rows}
     for cr in created_reviews_page.content:
-        has_liked = await DB_read_review_like(conn, cr.review_id, user_id_viewer)
-        cr.rel = RelationshipStatus.LIKED if has_liked > 0 else RelationshipStatus.ANY
+        cr.rel = RelationshipStatus.LIKED if cr.review_id in liked_ids else RelationshipStatus.ANY
 
         if cr.reviewer.user_id == user_id_viewer:
             cr.rel += RelationshipStatus.OWNER

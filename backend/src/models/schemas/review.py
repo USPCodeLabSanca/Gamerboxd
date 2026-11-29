@@ -35,6 +35,12 @@ class ReviewOutOverview(Review):
     rel: int | None = None                  # Relacionamento de quem está vendo a lista com a lista
 
 
+class ReviewOutProfile(ReviewOutOverview):
+    """Profile listing includes all fields needed to display and edit a review."""
+    completed: bool
+    time_played: int | None = None
+
+
 class ReviewOutComplete(ReviewOutOverview):
     """Dados de saída completos sobre uma review"""                      
     tag_count: int = 0                      # Quantas tags o usuário atribuiu a review

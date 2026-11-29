@@ -45,6 +45,8 @@ def test_created_reviews_keep_received_likes_separate(users, games, create_revie
     assert reviews[first.review_id]["rel"] == 50
     assert reviews[second.review_id]["rel"] == 0
     assert reviews[first.review_id]["rating_num"] == first.rating_num
+    assert isinstance(reviews[first.review_id]["completed"], bool)
+    assert "time_played" in reviews[first.review_id]
     assert reviews[first.review_id]["rating_text"] == first.rating_text
     assert reviews[first.review_id]["game"]["game_id"] == first.game_id
     assert isinstance(reviews[first.review_id]["game"]["title"], str)

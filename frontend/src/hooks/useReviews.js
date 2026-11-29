@@ -17,12 +17,12 @@ import {
   setReviewLike,
 } from "../services/reviewService";
 
-export function useReview(reviewId) {
+export function useReview(reviewId, enabled = true) {
   const { data: me } = useMe();
   return useQuery({
     queryKey: ["reviews", "detail", reviewId, me?.user_id],
     queryFn: () => getReview(reviewId),
-    enabled: !!reviewId,
+    enabled: !!reviewId && enabled,
     retry: false,
   });
 }
@@ -61,12 +61,12 @@ export function useReviewStatuses(games) {
   });
 }
 
-export function useReviewLike(reviewId) {
+export function useReviewLike(reviewId, enabled = true) {
   const { data: me } = useMe();
   return useQuery({
     queryKey: ["reviews", "like", reviewId, me?.user_id],
     queryFn: () => hasLikedReview(reviewId, me),
-    enabled: !!me && !!reviewId,
+    enabled: !!me && !!reviewId && enabled,
     retry: false,
   });
 }

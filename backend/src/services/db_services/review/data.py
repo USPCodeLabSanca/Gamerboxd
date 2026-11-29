@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from ..game import DB_read_game_basic
-from ....models.schemas.review import ReviewNew, ReviewEdit, ReviewOutOverview, ReviewOutComplete
+from ....models.schemas.review import ReviewNew, ReviewEdit, ReviewOutOverview, ReviewOutComplete, ReviewOutProfile
 from ....models.schemas.game import GameOverview
 from ....models.schemas.user import User
 from ....utils.utils import db_query, fix_date
@@ -166,12 +166,14 @@ async def DB_read_user_created_reviews(conn, user_id: str, clearence: int, page_
         has_more = len(rows) > page_query.page_size
         rows = list(rows[:page_query.page_size])
 
-        created_reviews = [ReviewOutOverview(
+        created_reviews = [ReviewOutProfile(
             review_id = r["id"],  
             reviewer = User(user_id=r["user_id"], username=r["username"], pfp=r["pfp"]), 
             rating_num = r["rating_num"],
             rating_text = r["rating_text"],
-            liked = r["liked"],                     
+            liked = r["liked"],
+            completed = r["completed"],
+            time_played = r["time_played"],
             privacy = r["privacy"],
             like_count = r["like_count"],
             game = GameOverview(game_id=r["game_id"], title=r["title"], picture=r["picture"], year=r["year"]),

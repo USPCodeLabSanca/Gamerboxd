@@ -102,23 +102,12 @@ async def DB_read_user_followers(conn, user_id: str, page_query: pag.PageQuery):
 
 @db_query
 async def DB_read_user_follows(conn, user_id: str):
-    """Conta quantas pessoas o usuário segue e quantos seguidores ele tem"""
-
-    async with conn.transaction():
-
-        total_followers = await conn.fetchval(f'''
-            SELECT COUNT(*)
-            FROM Follows f
-            WHERE f.followed = $1
-        ''', user_id)
-
-        total_followeds = await conn.fetchval(f'''
-            SELECT COUNT(*)
-            FROM Follows f
-            WHERE f.follower = $1
-        ''', user_id)
-
-    return total_followers, total_followeds
+    row = await conn.fetchrow("""
+        SELECT
+            (SELECT COUNT(*) FROM Follows WHERE followed = $1) AS followers,
+            (SELECT COUNT(*) FROM Follows WHERE follower = $1) AS followings
+    """, user_id)
+    return row["followers"], row["followings"]
 
 
 @db_query

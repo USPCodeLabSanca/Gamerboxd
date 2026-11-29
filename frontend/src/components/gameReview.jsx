@@ -9,14 +9,24 @@ import { toCardGame } from "../services/gameService";
 import { getErrorMessage } from "../api/errors";
 import Rating from "./Rating";
 
-export default function Review({ review: summary, gameClassName = "w-28", onDeleted }) {
+export default function Review({ review: summary, gameClassName = "w-28", onDeleted, fromProfile = false }) {
     const { data: me, isPending: authPending } = useMe();
     const navigate = useNavigate();
     const likeCountId = useId();
     const likeInFlight = useRef(false);
     const shareTimer = useRef(null);
-    const { data: review, isLoading, error } = useReview(summary.review_id);
-    const like = useReviewLike(summary.review_id);
+    // Only profile listings guarantee viewer-relative rel and editable fields.
+    const useSummary = fromProfile && summary.game && summary.reviewer &&
+        typeof summary.completed === "boolean" && Object.hasOwn(summary, "time_played") &&
+        [0, 40, 50, 90].includes(summary.rel);
+    const detailQuery = useReview(summary.review_id, !useSummary);
+    const likeQuery = useReviewLike(summary.review_id, !useSummary);
+    const review = useSummary ? summary : detailQuery.data;
+    const isLoading = !useSummary && detailQuery.isLoading;
+    const error = !useSummary && detailQuery.error;
+    const like = useSummary
+        ? { data: summary.rel === 50 || summary.rel === 90, isPending: false, isError: false, error: null }
+        : likeQuery;
     const remove = useDeleteReview();
     const setLike = useSetReviewLike();
     const [editing, setEditing] = useState(false);
@@ -69,7 +79,7 @@ export default function Review({ review: summary, gameClassName = "w-28", onDele
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                     <Link to={`/games/${game.id}`} className="min-w-0 text-2xl font-bold [overflow-wrap:anywhere] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-roxo">{game.title}</Link>
                     <Link to={`/profile/${review.reviewer.user_id}`} className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-xs text-white/50 transition-colors hover:text-roxo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-roxo">
-                        {review.reviewer.pfp && <img src={review.reviewer.pfp} alt="" className="h-5 w-5 shrink-0 rounded-full" />}
+                        {review.reviewer.pfp && <img src={review.reviewer.pfp} loading="lazy" decoding="async" alt="" className="h-5 w-5 shrink-0 rounded-full" />}
                         <span className="min-w-0 [overflow-wrap:anywhere]">por {review.reviewer.username}</span>
                     </Link>
                 </div>

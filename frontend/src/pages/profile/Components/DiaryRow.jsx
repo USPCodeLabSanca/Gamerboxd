@@ -45,6 +45,8 @@ export default function DiaryRow({ review }) {
             {game.picture ? (
               <img
                 src={game.picture}
+                loading="lazy"
+                decoding="async"
                 alt={game.title}
                 className="w-full h-full object-cover"
               />
