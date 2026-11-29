@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import EditListModal from "../Components/EditListModal";
+import OverlappingCovers from "../../../components/OverlappingCovers";
 
 import {
   useGetCreatedLists,
@@ -317,56 +318,3 @@ function UserListRow({ list, canEdit, onEdit }) {
   );
 }
 
-function OverlappingCovers({ games }) {
-  return (
-    <div className="flex items-center min-w-40">
-      {games.length === 0 ? (
-        <div
-          className="
-                    w-40 h-20 rounded-lg
-                    bg-black/20 border border-white/10
-                    flex items-center justify-center
-                    text-zinc-500
-                "
-        >
-          <Gamepad2 size={30} />
-        </div>
-      ) : (
-        games.slice(0, 4).map((game, index) => (
-          <div
-            key={game.game_id}
-            className="
-                            relative w-24 aspect-video
-                            overflow-hidden rounded-lg
-                            border border-zinc-700
-                            bg-zinc-800 shadow-2xl
-                            hover:-translate-y-1
-                            transition-transform
-                        "
-            style={{
-              marginLeft: index === 0 ? 0 : -50,
-              zIndex: games.length - index,
-            }}
-          >
-            {game.picture ? (
-              <img
-                src={game.picture}
-                alt={game.title}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div
-                className="
-                                w-full h-full
-                                flex items-center justify-center
-                            "
-              >
-                <Gamepad2 size={18} />
-              </div>
-            )}
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
