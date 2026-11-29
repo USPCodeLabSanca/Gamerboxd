@@ -1,4 +1,4 @@
-export const avatarOptions = Array.from({ length: 12 }, (_, index) => {
+export const avatarOptions = Array.from({ length: 13 }, (_, index) => {
   const numero = index + 1;
 
   return {
@@ -8,7 +8,7 @@ export const avatarOptions = Array.from({ length: 12 }, (_, index) => {
   };
 });
 
-export const bannerOptions = Array.from({ length: 12 }, (_, index) => {
+export const bannerOptions = Array.from({ length: 13 }, (_, index) => {
   const numero = index + 1;
 
   return {
