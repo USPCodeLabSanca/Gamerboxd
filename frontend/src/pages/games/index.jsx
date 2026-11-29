@@ -288,12 +288,12 @@ function GameCard({ game }) {
 
 function PopularGames({ games, onShowAll }) {
 
-    const animatedLink = "text-white text-sm hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl"
+    const animatedLink = "text-white/80 text-lg hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl"
 
     return (
         <div>
             <div className="mt-10 w-full border-b border-white flex flex-row items-center justify-between py-2 mb-4">
-                <p className="text-white text-sm">Jogos populares da semana</p>
+                <p className="text-white text-xl font-bold before:content-[' '] before:w-2 before:h-4 before:bg-roxo flex items-center gap-2 before:rounded-2xl">Jogos populares da semana</p>
                 <button className={animatedLink} onClick={onShowAll}>
                     Todos os jogos
                 </button>
@@ -436,7 +436,9 @@ function FilteredGrid({ search, sort, decade, onBack }) {
 function PopularReviews() {
     return (
         <div className="mb-10 text-white">
-            <div className="mt-20 w-full border-b border-white py-2"><p className="text-sm">Avaliações populares da semana</p></div>
+            <div className="mt-20 w-full border-b border-white py-2">
+                <p className="text-white text-xl font-bold before:content-[' '] before:w-2 before:h-4 before:bg-roxo flex items-center gap-2 before:rounded-2xl">Avaliações populares da semana</p>
+            </div>
             <p className="mt-4 text-white/60">As avaliações em destaque estarão disponíveis em breve.</p>
         </div>
     );

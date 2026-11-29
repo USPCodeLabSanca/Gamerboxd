@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useNavigate } from "react-router-dom";
 import { Search, Menu, X, User } from "lucide-react";
 import { useState } from "react";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
@@ -11,7 +11,7 @@ export default function Navbar() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [isHidden, setHidden] = useState(false);
-
+  
   const { data: user, isLoading, isError } = useMe();
   const isLogged = !!user;
 
@@ -37,6 +37,9 @@ export default function Navbar() {
 
   const animatedLink =
     "flex flex-row items-center gap-2 hover:cursor-pointer relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-0 after:bg-white after:transition-all after:duration-300 hover:after:w-full hover:text-gray-300 transition-colors";
+
+  const selectedLink = 
+    "flex flex-row items-center gap-2 hover:cursor-pointer relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-full after:bg-roxo "
 
   // Configuração dinâmica dos links baseada na autenticação
   const links = [
@@ -67,7 +70,7 @@ export default function Navbar() {
       {/* Links — desktop */}
       <div className="hidden lg:flex gap-6 items-center">
         {links.map(({ to, label, imagem, src }) => (
-          <Link key={to} to={to} className={animatedLink}>
+          <NavLink key={to} to={to} className={({isActive}) => (isActive ? selectedLink : animatedLink)} >
             {label}
             {imagem && (
             <div className="w-8 h-8 overflow-hidden shrink-0 rounded-full">
@@ -78,7 +81,7 @@ export default function Navbar() {
                 )}
             </div>
             )}
-          </Link>
+          </NavLink>
         ))}
         {isLogged && (
           <button onClick={handleLogout} className={animatedLink}>

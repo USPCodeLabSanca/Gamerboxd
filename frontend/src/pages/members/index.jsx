@@ -13,8 +13,8 @@ export default function Members() {
 
   return (
     <div className="min-h-screen bg-linear-to-b from-cinza to-black pt-24 md:pt-32 px-4 sm:px-6 md:px-10 lg:px-20">
-      <h1 className="text-center text-2xl md:text-3xl lg:text-4xl text-white font-semibold mb-12 max-w-4xl mx-auto">
-        Amantes de jogos, críticos e amigos — encontre os membros mais populares essa semana
+      <h1 className="text-center text-9xl md:text-3xl lg:text-4xl text-white font-bold mb-12 max-w-4xl mx-auto">
+        Amantes de jogos, críticos e amigos:<br></br>Encontre os membros mais populares essa semana
       </h1>
 
       <div className="flex flex-col gap-12">
@@ -37,12 +37,12 @@ function PopularMembers() {
   const popularMembers = data?.pages[0]?.content ?? [];
 
   const animatedLink =
-    "text-white text-sm hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
+    "text-white/80 text-lg hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
 
   return (
     <section>
       <div className="border-b border-zinc-700 flex items-center justify-between pb-2">
-        <p className="text-white text-xl">
+        <p className="text-white text-xl font-bold">
           Membros mais populares essa semana
         </p>
 
@@ -96,13 +96,13 @@ function SuggestedMembers() {
   const suggestedMembers = data?.pages[0]?.content ?? [];
 
   const animatedLink =
-    "text-white text-sm hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
+    "text-white/80 text-lg hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
 
 
   return (
     <section>
       <div className="border-b border-zinc-700 flex items-center justify-between pb-2">
-        <p className="text-white text-xl">
+        <p className="text-white text-xl font-bold">
           Membros sugeridos com base nos seus amigos
         </p>
 
@@ -152,8 +152,8 @@ function SuggestedMembers() {
 
 
 function MembersList() {
-  const buttonStyle =
-    "text-white font-medium relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-6 md:px-8 py-3 rounded-full border border-zinc-700 cursor-pointer";
+  const animatedLink =
+    "text-white/80 text-lg hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
 
   const navigate = useNavigate();
   const { data, isLoading, isError, error } = useGetUsers({
@@ -166,9 +166,13 @@ function MembersList() {
   return (
     <section className="mt-16">
       <div className="border-b border-zinc-700 flex items-center justify-between pb-2 mb-4">
-        <p className="text-white text-xl">
+        <p className="text-white text-xl font-bold">
           Todos os membros
         </p>
+
+        <button className={animatedLink} onClick={() => navigate("/members/all")}>
+          Mostrar mais
+        </button>
       </div>
 
       <div className="flex flex-col">
@@ -178,12 +182,6 @@ function MembersList() {
             user={user}
           />
         ))}
-      </div>
-
-      <div className="flex justify-center mt-10 pb-12">
-        <button className={buttonStyle} onClick={() => navigate("/members/all")}>
-          Ver mais
-        </button>
       </div>
     </section>
   );

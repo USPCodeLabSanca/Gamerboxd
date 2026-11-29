@@ -1,5 +1,60 @@
 import api from "../api/client";
 
+// ==========================
+// CONSULTAS
+// ==========================
+
+export async function getList(listId) {
+  const res = await api.get(`/lists/${listId}`);
+
+  return res.data;
+}
+
+export async function getCreatedLists(
+  userId,
+  { pageSize, cursor, search, order, nextUrl } = {},
+) {
+  const res = await api.get(
+    nextUrl || `/lists/created/${userId}`,
+    nextUrl
+      ? {}
+      : {
+          params: {
+            page_size: pageSize,
+            cursor,
+            search,
+            order,
+          },
+        },
+  );
+
+  return res.data;
+}
+
+export async function getSavedLists({
+  pageSize,
+  cursor,
+  search,
+  order,
+  nextUrl,
+} = {}) {
+  const res = await api.get(
+    nextUrl || "/lists/save",
+    nextUrl
+      ? {}
+      : {
+          params: {
+            page_size: pageSize,
+            cursor,
+            search,
+            order,
+          },
+        },
+  );
+
+  return res.data;
+}
+
 export async function getListGames(
   listId,
   { pageSize, cursor, search, order, nextUrl } = {},
@@ -17,6 +72,74 @@ export async function getListGames(
           },
         },
   );
+
+  return res.data;
+}
+
+// ==========================
+// CRIAÇÃO, EDIÇÃO E EXCLUSÃO
+// ==========================
+
+export async function createList({
+  name,
+  description,
+  privacy,
+  first_games = [],
+}) {
+  const res = await api.post("/lists", {
+    name,
+    description,
+    privacy,
+    first_games,
+  });
+
+  return res.data;
+}
+
+export async function editList(listId, { name, description, privacy }) {
+  const res = await api.put(`/lists/${listId}`, {
+    name,
+    description,
+    privacy,
+  });
+
+  return res.data;
+}
+
+export async function deleteList(listId) {
+  const res = await api.delete(`/lists/${listId}`);
+
+  return res.data;
+}
+
+// ==========================
+// LISTAS SALVAS
+// ==========================
+
+export async function saveList(listId) {
+  const res = await api.post(`/lists/save/${listId}`);
+
+  return res.data;
+}
+
+export async function unsaveList(listId) {
+  const res = await api.delete(`/lists/save/${listId}`);
+
+  return res.data;
+}
+
+// ==========================
+// GERENCIAMENTO DE JOGOS
+// ==========================
+
+export async function addGameToList(listId, gameId) {
+  const res = await api.post(`/lists/game/${listId}/${gameId}`);
+
+  return res.data;
+}
+
+export async function removeGameFromList(listId, gameId) {
+  const res = await api.delete(`/lists/game/${listId}/${gameId}`);
 
   return res.data;
 }
