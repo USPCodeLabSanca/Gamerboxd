@@ -3,6 +3,7 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
+  useQueries,
 } from "@tanstack/react-query";
 
 import {
@@ -17,6 +18,7 @@ import {
   unsaveList,
   addGameToList,
   removeGameFromList,
+  isGameInList,
 } from "../services/listService";
 
 import { useMe } from "./useAuth";
@@ -102,6 +104,31 @@ export function useGetListGames(listId, filters = {}) {
     enabled: !!listId && !isLoading,
 
     retry: false,
+  });
+}
+
+export function useGameListMemberships(lists, game) {
+  const { data: me } = useMe();
+
+  return useQueries({
+    queries: lists.map((list) => ({
+      queryKey: [
+        "listGames",
+        list.list_id,
+        "membership",
+        me?.user_id,
+        game.id,
+        game.title,
+      ],
+
+      queryFn: () => isGameInList(list.list_id, game),
+
+      enabled: !!me?.user_id && !!game.id,
+
+      staleTime: 60_000,
+
+      retry: false,
+    })),
   });
 }
 

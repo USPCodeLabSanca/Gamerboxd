@@ -200,22 +200,25 @@ export function useGetBlocks(filters = {}) {
   });
 }
 
-export function useGetUsers(filters = {}) {
+export function useGetUsers(filters = {}, enabled = true) {
   const { data: me, isLoading } = useMe();
 
   return useInfiniteQuery({
     queryKey: ["users", me?.user_id ?? null, filters],
+
     queryFn: ({ pageParam }) =>
       getUsers({
         ...filters,
         nextUrl: pageParam,
       }),
+
     initialPageParam: null,
-    getNextPageParam: (lastPage) => {
-      return lastPage.next_url ?? undefined;
-    },
+
+    getNextPageParam: (lastPage) => lastPage.next_url ?? undefined,
+
     retry: false,
-    enabled: !isLoading,
+
+    enabled: enabled && !isLoading,
   });
 }
 

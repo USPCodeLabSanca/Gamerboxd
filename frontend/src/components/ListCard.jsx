@@ -10,7 +10,12 @@ import { getPrivacyLabel } from "../utils/listUtils";
 import { formatNumber } from "../utils/formatters";
 import { getErrorMessage } from "../api/errors";
 
-export default function ListCard({ list, onEdit, fromSaved = false }) {
+export default function ListCard({
+  list,
+  onEdit,
+  fromSaved = false,
+  compact = false,
+}) {
   const navigate = useNavigate();
 
   const { data: me } = useMe();
@@ -49,15 +54,17 @@ export default function ListCard({ list, onEdit, fromSaved = false }) {
 
   return (
     <article
-      className="
-            flex flex-col sm:flex-row
-            items-start sm:items-center
-            gap-4 p-4
-            bg-dark-card border border-white/10
-            rounded-xl
-            hover:border-roxo/50
-            transition-colors
-        "
+      className={`
+        flex gap-4 p-4
+        bg-dark-card border border-white/10
+        rounded-xl hover:border-roxo/50
+        transition-colors
+        ${
+          compact
+            ? "flex-col items-center"
+            : "flex-col sm:flex-row items-start sm:items-center"
+        }
+    `}
     >
       {/* Capas sobrepostas */}
       <Link to={`/lists/${list.list_id}`} className="shrink-0 mx-auto sm:mx-0">
@@ -79,7 +86,7 @@ export default function ListCard({ list, onEdit, fromSaved = false }) {
           to={`/lists/${list.list_id}`}
           className="
                         text-base font-semibold
-                        break-words
+                        wrap-break-word
                         hover:text-roxo transition-colors
                     "
         >

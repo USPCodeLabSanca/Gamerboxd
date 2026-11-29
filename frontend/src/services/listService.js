@@ -143,3 +143,24 @@ export async function removeGameFromList(listId, gameId) {
 
   return res.data;
 }
+
+export async function isGameInList(listId, game) {
+  let nextUrl = null;
+
+  do {
+    const data = await getListGames(listId, {
+      search: game.title,
+      pageSize: 20,
+      order: "!created_at",
+      nextUrl,
+    });
+
+    const found = data.content.some((item) => item.game_id === game.id);
+
+    if (found) return true;
+
+    nextUrl = data.next_url;
+  } while (nextUrl);
+
+  return false;
+}
