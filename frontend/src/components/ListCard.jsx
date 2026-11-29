@@ -15,6 +15,7 @@ export default function ListCard({
   onEdit,
   fromSaved = false,
   compact = false,
+  loadPreview = true,
 }) {
   const navigate = useNavigate();
 
@@ -23,11 +24,11 @@ export default function ListCard({
   const { data, isLoading: gamesLoading } = useGetListGames(list.list_id, {
     pageSize: 4,
     order: "!created_at",
-  });
+  }, loadPreview);
 
   const games = data?.pages[0]?.content ?? [];
 
-  const totalGames = data?.pages[0]?.total;
+  const totalGames = loadPreview ? data?.pages[0]?.total : undefined;
 
   const save = useSaveList(list.list_id);
   const unsave = useUnsaveList(list.list_id);
@@ -69,9 +70,9 @@ export default function ListCard({
       {/* Capas sobrepostas */}
       <Link to={`/lists/${list.list_id}`} className="shrink-0 mx-auto sm:mx-0">
         <OverlappingCovers
-          games={games}
+          games={loadPreview ? games : []}
           fallback={list.cover_picture}
-          isLoading={gamesLoading}
+          isLoading={loadPreview && gamesLoading}
         />
       </Link>
 

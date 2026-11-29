@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 
 import {
+  searchLists,
   getList,
   getCreatedLists,
   getSavedLists,
@@ -85,7 +86,7 @@ export function useGetSavedLists(filters = {}, enabled = true) {
   });
 }
 
-export function useGetListGames(listId, filters = {}) {
+export function useGetListGames(listId, filters = {}, enabled = true) {
   const { data: me, isLoading } = useMe();
 
   return useInfiniteQuery({
@@ -101,7 +102,7 @@ export function useGetListGames(listId, filters = {}) {
 
     getNextPageParam: (lastPage) => lastPage.next_url ?? undefined,
 
-    enabled: !!listId && !isLoading,
+    enabled: !!listId && !isLoading && enabled,
 
     retry: false,
   });
@@ -147,6 +148,7 @@ function useListMutation(mutationFn) {
         "list",
         "createdLists",
         "savedLists",
+        "searchLists",
         "listGames",
         "user",
         "users",
@@ -203,4 +205,17 @@ export function useAddGameToList(listId) {
 
 export function useRemoveGameFromList(listId) {
   return useListMutation((gameId) => removeGameFromList(listId, gameId));
+}
+
+export function useSearchLists(filters = {}, enabled = true, gameId = null) {
+  const { data: me, isLoading } = useMe();
+  return useInfiniteQuery({
+    queryKey: ["searchLists", gameId, me?.user_id ?? null, filters],
+    queryFn: ({ pageParam, signal }) => searchLists({ ...filters, gameId, nextUrl: pageParam, signal }),
+    initialPageParam: null,
+    getNextPageParam: (page) => page.next_url ?? undefined,
+    enabled: enabled && !isLoading,
+    retry: false,
+    staleTime: 30_000,
+  });
 }

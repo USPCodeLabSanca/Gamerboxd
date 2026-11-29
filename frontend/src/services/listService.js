@@ -164,3 +164,10 @@ export async function isGameInList(listId, game) {
 
   return false;
 }
+
+// Busca global ou restrita a um jogo.
+export async function searchLists({ gameId, pageSize = 10, search, order = "!save_count", nextUrl, signal } = {}) {
+  const path = gameId == null ? "/lists/search" : `/lists/search/${gameId}`;
+  const res = await api.get(nextUrl || path, { signal, ...(nextUrl ? {} : { params: { page_size: pageSize, search, order } }) });
+  return res.data;
+}

@@ -7,7 +7,7 @@ import Pagination from "../../components/Pagination";
 
 import EditListModal from "../profile/Components/EditListModal";
 
-import { useGetCreatedLists, useGetSavedLists } from "../../hooks/useLists";
+import { useGetCreatedLists, useGetSavedLists, useSearchLists } from "../../hooks/useLists";
 
 import { useMe } from "../../hooks/useAuth";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -17,6 +17,7 @@ import { getErrorMessage } from "../../api/errors";
 const PAGE_SIZE = 10;
 
 const TABS = [
+  { id: "comunidade", label: "Comunidade" },
   { id: "minhas", label: "Minhas listas" },
   { id: "salvas", label: "Salvas" },
 ];
@@ -24,9 +25,10 @@ const TABS = [
 export default function Lists() {
   const { data: me, isLoading: authLoading } = useMe();
 
-  const [tab, setTab] = useState("minhas");
+  const [selectedTab, setTab] = useState("comunidade");
+  const tab = me ? selectedTab : "comunidade";
   const [search, setSearch] = useState("");
-  const [order, setOrder] = useState("!created_at");
+  const [order, setOrder] = useState("!save_count");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -51,38 +53,12 @@ export default function Lists() {
     );
   }
 
-  if (!me) {
-    return (
-      <div className="page-container">
-        <main
-          className="
-                    page-content flex flex-col
-                    items-center gap-4 py-20
-                "
-        >
-          <h1 className="page-title">Listas</h1>
-
-          <p className="text-zinc-400 text-sm text-center">
-            Entre na sua conta para criar e salvar listas.
-          </p>
-
-          <Link to="/login" className="btn-primary">
-            Entrar
-          </Link>
-
-          <Link to="/members" className="btn-secondary">
-            Explorar membros
-          </Link>
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="page-container">
       <main className="page-content flex flex-col gap-8">
         {/* Modal de criação e edição */}
-        {modalOpen && <EditListModal listId={editingId} onClose={closeModal} />}
+        {me && modalOpen && <EditListModal listId={editingId} onClose={closeModal} />}
 
         {/* Cabeçalho da página */}
         <header
@@ -99,14 +75,7 @@ export default function Lists() {
             </p>
           </div>
 
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => openModal()}
-          >
-            <Plus size={18} />
-            Nova lista
-          </button>
+          {me ? <button type="button" className="btn-primary" onClick={() => openModal()}><Plus size={18} /> Nova lista</button> : <Link to="/login" className="btn-primary">Entre para criar listas</Link>}
         </header>
 
         {/* Abas, pesquisa e ordenação */}
@@ -119,12 +88,12 @@ export default function Lists() {
         >
           {/* Abas */}
           <div className="flex flex-wrap gap-2">
-            {TABS.map((item) => (
+            {TABS.filter((item) => me || item.id === "comunidade").map((item) => (
               <button
                 type="button"
                 key={item.id}
                 aria-pressed={tab === item.id}
-                onClick={() => setTab(item.id)}
+                onClick={() => { setTab(item.id); setOrder(item.id === "comunidade" ? "!save_count" : "!created_at"); }}
                 className={tab === item.id ? "btn-primary" : "btn-secondary"}
               >
                 {item.label}
@@ -149,6 +118,7 @@ export default function Lists() {
               value={order}
               onChange={(e) => setOrder(e.target.value)}
             >
+              {tab === "comunidade" && <option value="!save_count">Mais salvas</option>}
               <option value="!created_at">Mais recentes</option>
 
               <option value="created_at">Mais antigas</option>
@@ -162,9 +132,9 @@ export default function Lists() {
 
         {/* Conteúdo da aba selecionada */}
         <ListsContent
-          key={`${me.user_id}-${tab}-${debouncedSearch}-${order}`}
+          key={`${me?.user_id}-${tab}-${debouncedSearch}-${order}`}
           tab={tab}
-          userId={me.user_id}
+          userId={me?.user_id}
           search={debouncedSearch}
           order={order}
           onEdit={openModal}
@@ -228,7 +198,8 @@ function ListsContent({ tab, userId, search, order, onEdit, onCreate }) {
   // Consulta apenas quando a aba Salvas estiver ativa.
   const savedQuery = useGetSavedLists(filters, tab === "salvas");
 
-  const query = tab === "minhas" ? createdQuery : savedQuery;
+  const communityQuery = useSearchLists(filters, tab === "comunidade");
+  const query = tab === "comunidade" ? communityQuery : tab === "minhas" ? createdQuery : savedQuery;
 
   const pagination = useCursorPagination(query, PAGE_SIZE);
 
@@ -282,6 +253,7 @@ function ListsContent({ tab, userId, search, order, onEdit, onCreate }) {
           <ListCard
             key={list.list_id}
             list={list}
+            loadPreview={tab !== "comunidade"}
             fromSaved={tab === "salvas"}
             onEdit={onEdit}
           />
@@ -302,7 +274,7 @@ function ListsContent({ tab, userId, search, order, onEdit, onCreate }) {
               ? "Nenhuma lista corresponde à sua pesquisa."
               : tab === "minhas"
                 ? "Você ainda não criou nenhuma lista."
-                : "Você ainda não salvou nenhuma lista."}
+                : tab === "salvas" ? "Você ainda não salvou nenhuma lista." : "Nenhuma lista da comunidade disponível."}
           </p>
 
           {!search && tab === "minhas" && (
