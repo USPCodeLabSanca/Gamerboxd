@@ -1,98 +1,23 @@
-import React from "react";
-import { motion } from "framer-motion";
-
-const links = {
-    Plataforma: ["Reviews", "Catálogo", "Listas", "Membros", "Diário"],
-    Conta: ["Criar conta", "Entrar", "Perfil", "Configurações"],
-    Empresa: ["Sobre nós", "Blog", "Carreiras", "Contato"],
-    Legal: ["Termos de uso", "Privacidade", "Cookies"],
-};
-
-// Redes sociais apenas como texto estilizado
-const socials = [
-    { name: "TW", href: "#", label: "Twitter" },
-    { name: "IG", href: "#", label: "Instagram" },
-    { name: "GH", href: "#", label: "Github" },
-];
+import { Link } from "react-router-dom";
+import { Gamepad2 } from "lucide-react";
+import { useMe } from "../hooks/useAuth";
 
 export default function Footer() {
-    return (
-        <footer className="w-full bg-black text-white border-t border-white/10">
-            {/* Grid principal */}
-            <motion.div
-                className="max-w-7xl mx-auto px-6 py-16 grid grid-cols-2 md:grid-cols-6 gap-10"
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                transition={{ duration: 0.5 }}
-                viewport={{ once: true }}
-            >
-                {/* Seção Logo + Bio */}
-                <div className="col-span-2 flex flex-col gap-6">
-                    <Logo />
-                    <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
-                        A rede social dos gamers. Organize sua coleção, escreva reviews e descubra sua próxima obsessão.
-                    </p>
-
-                    {/* Redes Sociais em Texto (Substituindo os ícones) */}
-                    <div className="flex gap-4">
-                        {socials.map((social) => (
-                            <a
-                                key={social.name}
-                                href={social.href}
-                                className="text-xs font-bold tracking-widest text-gray-500 hover:text-roxo transition-colors border border-white/10 px-2 py-1 rounded"
-                                aria-label={social.label}
-                            >
-                                {social.name}
-                            </a>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Colunas de links dinâmicas */}
-                {Object.entries(links).map(([category, items]) => (
-                    <div key={category} className="flex flex-col gap-4">
-                        <h4 className="text-white font-bold text-xs uppercase tracking-[0.2em]">
-                            {category}
-                        </h4>
-                        <ul className="flex flex-col gap-2">
-                            {items.map((item) => (
-                                <li key={item}>
-                                    <a
-                                        href="#"
-                                        className="text-gray-500 text-sm hover:text-white transition-all duration-200 inline-block hover:translate-x-1"
-                                    >
-                                        {item}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                ))}
-            </motion.div>
-
-            {/* Barra inferior de Copyright */}
-            <div className="border-t border-white/5 bg-zinc-950/50 px-6 py-8">
-                <div className="max-w-7xl mx-auto flex flex-col md:row items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <span className="h-px w-8 bg-roxo hidden md:block"></span>
-                        <p className="text-gray-600 text-[10px] uppercase tracking-widest">
-                            © {new Date().getFullYear()} GAMERBOXD — DESIGNED FOR PLAYERS
-                        </p>
-                    </div>
-                    
-                    <p className="text-gray-500 text-[10px] uppercase tracking-tighter">
-                        BRASIL <span className="text-white/20 mx-2">|</span> GLOBAL
-                    </p>
-                </div>
-            </div>
-        </footer>
-    );
-}
-
-function Logo() {
-    return (
-        <span className="font-sans font-bold text-2xl lg:text-4xl">
-            GAMERBOXD
-        </span>
-    );
+  const { data: me } = useMe();
+  const links = [
+    ["/games","Catálogo de jogos"], ["/lists","Listas"], ["/members","Membros"],
+    ...(me ? [["/feed","Meu início"],[`/profile/${me.user_id}`,"Meu perfil"]] : [["/login","Entrar"],["/register","Criar conta"]])
+  ];
+  return <footer className="bg-[#101014] border-t border-white/10 text-white">
+    <div className="site-shell grid gap-8 py-10 sm:grid-cols-[1fr_auto]">
+      <div>
+        <Link to={me ? "/feed" : "/"} className="inline-flex items-center gap-2 text-xl font-bold tracking-tight"><Gamepad2 size={24} className="text-roxo"/> GAMERBOXD</Link>
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-zinc-400">Sua jornada gamer, suas coleções e uma comunidade para compartilhar o que vale jogar.</p>
+      </div>
+      <div><h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-400 mb-4">Explore</h2>
+        <div className="grid grid-cols-2 gap-x-8 gap-y-3">{links.map(([to,label]) => <Link key={to} to={to} className="text-sm text-zinc-300 hover:text-roxo transition-colors">{label}</Link>)}</div>
+      </div>
+    </div>
+    <div className="border-t border-white/10"><div className="site-shell flex flex-wrap justify-between gap-2 py-5 text-xs text-zinc-500"><p>© {new Date().getFullYear()} Gamerboxd</p><p>Feito para jogadores.</p></div></div>
+  </footer>;
 }
