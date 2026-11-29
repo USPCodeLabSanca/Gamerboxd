@@ -8,6 +8,7 @@ import Register from "./pages/register";
 import Games from "./pages/games";
 import GamePage from "./pages/gamePage";
 import Feed from "./pages/feed";
+import ReviewsPage from "./pages/reviews";
 import Profile from "./pages/profile";
 import Members from "./pages/members";
 import MembersList from "./pages/membersList";
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/members" element={<Members />} />
           <Route path="/members/all" element={<MembersList />} />
           <Route path="/lists" element={<Lists />} />
+          <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/lists/:id" element={<ListDetail />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/feed" element={<Feed />} />
