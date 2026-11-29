@@ -20,24 +20,26 @@ export default function HeroParallax() {
       <div id="hero" className="hidden md:block bg-cinza">
         <ScrollExpand
           src={ForestBg}
+          foreground={Arbusto}
           mediaType="image"
           title="GAMERBOXD"
           scrollHint="Role para explorar"
-          // Expansão
           startWidth={6}
           startHeight={2}
           startRadius={24}
           endRadius={0}
-          mediaZoom={2.0}
+          mediaZoom={2}
           endZoom={1.3}
-          // Parallax
-          parallaxDistance={30}
-          parallaxTextDistance={-15}
-          parallaxOpacity={0.2}
-          // Rolagem
+          parallaxDistance={15}
+          parallaxTextDistance={-10}
+          parallaxOpacity={0.3}
+          foregroundDistance={35}
+          foregroundHorizontal={-5}
+          foregroundZoom={1.2}
+          foregroundOpacity={1}
           scrollDistance={1.2}
-          holdDistance={1.0}
-          smoothing={0.08}
+          holdDistance={1.35}
+          smoothing={0.1}
           overlayScrim={0.45}
           useWindowScroll={true}
         >

@@ -39,7 +39,7 @@ export default function ListsAbout() {
   return (
     <section
       id="listas"
-      className="relative w-full max-w-7xl mx-auto px-8 lg:px-16 py-24 flex flex-col lg:flex-row items-center gap-16 text-white"
+      className="relative w-full max-w-7xl mx-auto px-8 lg:px-16 py-24 flex flex-col lg:flex-row-reverse items-center gap-16 text-white"
     >
       {/* Texto editorial */}
       <motion.div

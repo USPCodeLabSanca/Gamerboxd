@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 const activities = [
   {
     id: 1,
-    username: "KnightPlayer",
+    username: "Dnix00",
     avatar: "/presets/avatares/avatar1.png",
     action: "Começou a seguir você",
     icon: UserPlus,
@@ -20,7 +20,7 @@ const activities = [
   },
   {
     id: 2,
-    username: "PixelHunter",
+    username: "Gonas69",
     avatar: "/presets/avatares/avatar3.png",
     action: "Curtiu sua review",
     icon: Heart,
@@ -29,7 +29,7 @@ const activities = [
   },
   {
     id: 3,
-    username: "Solaire",
+    username: "FloppyBitu",
     avatar: "/presets/avatares/avatar4.png",
     action: "Salvou sua lista",
     icon: Bookmark,
@@ -38,7 +38,7 @@ const activities = [
   },
   {
     id: 4,
-    username: "Yuki",
+    username: "Muhprom",
     avatar: "/presets/avatares/avatar2.png",
     action: "Publicou uma nova review",
     icon: MessageSquare,
@@ -168,7 +168,7 @@ function ProfileCard() {
           className="relative w-20 h-20 mx-auto -mt-10 rounded-full object-cover border-4 border-dark-card"
         />
 
-        <h3 className="text-xl font-bold mt-3">MoonWalker</h3>
+        <h3 className="text-xl font-bold mt-3">BolotaGamer16</h3>
 
         <p className="text-gray-400 text-sm mt-2">
           Sempre em busca de outro mundo.

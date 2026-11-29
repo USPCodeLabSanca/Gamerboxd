@@ -7,13 +7,12 @@ import MembersAbout from "./MembersAbout";
 import ParallaxSection from "../../components/Parallax/ParallaxSection";
 import SectionTransition from "../../components/Parallax/SectionTransition";
 
-import ForestBg from "../../assets/imgs/parallax/clareira.png";
+import Vice from "../../assets/imgs/parallax/vice.png";
 import CaveBg from "../../assets/imgs/parallax/caverna.png";
 import CastleBg from "../../assets/imgs/parallax/castelo.png";
 import JapanBg from "../../assets/imgs/parallax/japao.png";
 import Roots from "../../assets/imgs/parallax/raizes.png";
 import Bandeira from "../../assets/imgs/parallax/bandeiras.png"
-import Arbusto from "../../assets/imgs/parallax/arbusto.png"
 import Cerejeira from "../../assets/imgs/parallax/cerejeira.png"
 
 import { Link } from "react-router-dom";
@@ -33,7 +32,7 @@ export default function Home() {
       {/* CENÁRIO 1 — FLORESTA */}
       <ParallaxSection
         id="catalogo"
-        background={ForestBg}
+        background={Vice}
         speed={15}
         darkness={0.25}
       >
