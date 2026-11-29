@@ -1,0 +1,161 @@
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowUpRight, Bookmark } from "lucide-react";
+import { Link } from "react-router-dom";
+
+import Game1 from "../../assets/imgs/hornet_landscape.jpg";
+import Game2 from "../../assets/imgs/silksong.png";
+import Game3 from "../../assets/imgs/rdr2.jpg";
+
+const collections = [
+  {
+    id: 1,
+    title: "Melhores indies que já joguei",
+    description: "Jogos que ficaram comigo mesmo depois dos créditos.",
+    games: [Game1, Game2, Game3],
+    rotation: -8,
+    position: "top-[4%] left-[2%]",
+  },
+  {
+    id: 2,
+    title: "Fps",
+    description: "Para quem nunca desiste de um desafio.",
+    games: [Game3, Game1, Game2],
+    rotation: 7,
+    position: "top-[33%] right-0",
+  },
+  {
+    id: 3,
+    title: "RogueLikes",
+    description: "Minhas próximas aventuras.",
+    games: [Game2, Game3, Game1],
+    rotation: -4,
+    position: "bottom-[2%] left-[8%]",
+  },
+];
+
+export default function ListsAbout() {
+  const reduced = useReducedMotion();
+
+  return (
+    <section
+      id="listas"
+      className="relative w-full max-w-7xl mx-auto px-8 lg:px-16 py-24 flex flex-col lg:flex-row items-center gap-16 text-white"
+    >
+      {/* Texto editorial */}
+      <motion.div
+        initial={reduced ? false : { opacity: 0, x: -50 }}
+        whileInView={{ opacity: 1, x: 0 }}
+        viewport={{ once: true, amount: 0.3 }}
+        transition={{ duration: 0.9, ease: "easeOut" }}
+        className="w-full lg:w-[45%] relative z-10"
+      >
+
+        <h2 className="text-5xl md:text-6xl xl:text-7xl font-bold tracking-tighter leading-[1.05] mt-8">
+          Alguns mundos merecem ser{" "}
+          <span className="text-roxo">guardados.</span>
+        </h2>
+
+        <p className="text-gray-300 font-bold text-lg leading-relaxed mt-8 max-w-md">
+          Dos jogos que marcaram sua infância às aventuras que ainda estão por
+          vir. Crie listas, organize suas coleções e descubra os favoritos de
+          outros jogadores.
+        </p>
+
+        <Link
+          to="/lists"
+          className="group inline-flex items-center gap-3 mt-10 pb-2 border-b border-white/40 hover:border-roxo hover:text-roxo transition-colors"
+        >
+          Explore as listas
+          <ArrowUpRight
+            size={18}
+            className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform"
+          />
+        </Link>
+      </motion.div>
+
+      {/* Coleções flutuantes */}
+      <div className="relative w-full lg:w-[55%] h-[560px] md:h-[620px]">
+        {collections.map((collection, index) => (
+          <motion.div
+            key={collection.id}
+            initial={
+              reduced
+                ? false
+                : {
+                    opacity: 0,
+                    y: 80,
+                    rotate: 0,
+                  }
+            }
+            whileInView={{
+              opacity: 1,
+              y: 0,
+              rotate: collection.rotation,
+            }}
+            whileHover={
+              reduced
+                ? undefined
+                : {
+                    rotate: 0,
+                    y: -20,
+                    scale: 1.06,
+                    zIndex: 20,
+                  }
+            }
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{
+              duration: 0.65,
+              delay: reduced ? 0 : index * 0.15,
+              ease: "easeOut",
+            }}
+            className={`absolute w-[85%] md:w-[75%] ${collection.position}`}
+            style={{ zIndex: index + 1 }}
+          >
+            <CollectionCard collection={collection} />
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CollectionCard({ collection }) {
+  return (
+    <article className="bg-dark-card/95 backdrop-blur-lg p-4 rounded-xl border border-white/10 shadow-2xl">
+      {/* Composição das capas */}
+      <div className="flex gap-1 h-24 md:h-32 rounded-lg overflow-hidden">
+        {collection.games.map((game, index) => (
+          <div key={index} className="relative flex-1 overflow-hidden">
+            <img
+              src={game}
+              alt=""
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+
+            <div className="absolute inset-0 bg-linear-to-t from-black/40 to-transparent" />
+          </div>
+        ))}
+      </div>
+
+      {/* Informações da coleção */}
+      <div className="flex items-start justify-between gap-4 mt-4">
+        <div className="min-w-0">
+          <h3 className="text-base md:text-lg font-semibold">
+            {collection.title}
+          </h3>
+
+          <p className="text-gray-400 text-xs md:text-sm mt-1">
+            {collection.description}
+          </p>
+
+          <span className="inline-block text-xs text-gray-500 mt-3">
+            {collection.games.length} jogos
+          </span>
+        </div>
+
+        <Bookmark size={20} className="text-roxo shrink-0" />
+      </div>
+    </article>
+  );
+}

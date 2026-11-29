@@ -1,18 +1,22 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-  ],
-  server:{
+  plugins: [react(), tailwindcss()],
+  server: {
     host: true,
+    proxy: {
+      "/rawg-images": {
+        target: "https://media.rawg.io",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/rawg-images/, ""),
+      },
+    },
   },
   test: {
     globals: true,
-    environment: 'jsdom', 
-    setupFiles: './setupTests.js',
-  }
-})
+    environment: "jsdom",
+    setupFiles: "./setupTests.js",
+  },
+});

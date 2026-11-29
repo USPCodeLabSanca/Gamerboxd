@@ -18,23 +18,25 @@ import Footer from "./components/Footer";
 export default function App() {
   return (
     <ParallaxProvider>
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/games" element={<Games />} />
-        <Route path="/games/:id" element={<GamePage />} />
-        <Route path="/members" element={<Members />} />
-        <Route path="/members/all" element={<MembersList />} />
-        <Route path="/lists" element={<Lists />} />
-        <Route path="/lists/:id" element={<ListDetail />} />
-        <Route element={<ProtectedRoute />}>
-          <Route path="/feed" element={<Feed />} />
-          <Route path="/profile/:user_id" element={<Profile />} />
-        </Route>
-      </Routes>
-      <Footer />
+      <div className="relative min-h-screen">
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/games" element={<Games />} />
+          <Route path="/games/:id" element={<GamePage />} />
+          <Route path="/members" element={<Members />} />
+          <Route path="/members/all" element={<MembersList />} />
+          <Route path="/lists" element={<Lists />} />
+          <Route path="/lists/:id" element={<ListDetail />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/feed" element={<Feed />} />
+            <Route path="/profile/:user_id" element={<Profile />} />
+          </Route>
+        </Routes>
+        <Footer />
+      </div>
     </ParallaxProvider>
   );
 }
