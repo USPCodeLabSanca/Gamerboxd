@@ -26,30 +26,6 @@ async def DB_delete_like_review(conn, review_id: str, user_id: str):
 
 
 @db_query
-async def DB_delete_likes_after_privacy(conn, review_id: str, user_id: str, new_privacy: int):
-    """Remove os likes de um conjunto X de usuários que não têm mais permissão para dar like na review Y de um usuário Z"""
-
-    if new_privacy == RelationshipStatus.FOLLOWED: # permitido apenas para seguidos pelo autor
-        await conn.execute('''
-            DELETE FROM ReviewLikes AS rl
-            WHERE review = $1
-            AND usr != $2
-            AND NOT EXISTS (
-                SELECT 1
-                FROM Follows AS f
-                WHERE f.follower = $2
-                AND f.followed = rl.usr
-            );
-        ''', review_id, user_id)
-
-    elif new_privacy == RelationshipStatus.OWNER: # permitido apenas para o autor
-        await conn.execute('''
-            DELETE FROM ReviewLikes
-            WHERE review = $1 AND usr != $2
-        ''', review_id, user_id)
-
-
-@db_query
 async def DB_read_review_like(conn, review_id: str, user_id: str):
     """Lê se uma review recebeu like do usuário ou não"""
 
@@ -177,9 +153,9 @@ async def DB_read_user_likes(conn, user_id: str, page_query: pag.PageQuery):
             (SELECT COUNT(*) FROM ReviewLikes rl WHERE rl.usr = r.reviewer) AS like_count,
             {cursor_cols}
             FROM Reviews r
-            RIGHT JOIN Games g ON g.id = r.game
-            RIGHT JOIN Users u ON u.id = r.reviewer
-            RIGHT JOIN ReviewLikes rl ON rl.review = r.id
+            JOIN Games g ON g.id = r.game
+            JOIN Users u ON u.id = r.reviewer
+            JOIN ReviewLikes rl ON rl.review = r.id
             WHERE {where}
             ORDER BY {order_by}
             LIMIT ${len(params)}

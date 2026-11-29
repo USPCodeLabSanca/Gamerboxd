@@ -27,10 +27,10 @@ BIO_EMPTY_MSG = {"message": "A bio não pode ser apenas espaço vazio!"}
     pytest.param("bio", "Alice"*61, 400, BIO_WRONG_LENGTH_MSG, id="Bio muito longa"),
     pytest.param("bio", "        ", 400, BIO_EMPTY_MSG, id="Bio apenas espaço vazio"),
     pytest.param("bio", 4220, 422, None, id="Bio como int"),
-    pytest.param("pfp", "frontend/images/ok", 200, None, id="Pfp com path válido"),
+    pytest.param("pfp", "avatar3", 200, None, id="Pfp com path válido"),
     pytest.param("pfp", None, 200, None, id="Pfp como null"),
     pytest.param("pfp", 4220, 422, None, id="Pfp como int"),
-    pytest.param("banner", "frontend/images/ok", 200, None, id="Banner com path válido"),
+    pytest.param("banner", "banner5", 200, None, id="Banner com path válido"),
     pytest.param("banner", None, 200, None, id="Banner como null"),
     pytest.param("banner", 4220, 422, None, id="Banner como int"),
 ])

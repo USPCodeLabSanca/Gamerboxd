@@ -54,3 +54,10 @@ export async function setReviewLike({ reviewId, liked }) {
     const res = liked ? await api.post(`/reviews/like/${reviewId}`) : await api.delete(`/reviews/like/${reviewId}`);
     return res.data;
 }
+
+// Busca global ou restrita a um jogo.
+export async function searchReviews({ gameId, pageSize = 10, search, order = "!like_count", nextUrl, signal } = {}) {
+  const path = gameId == null ? "/reviews/search" : `/reviews/search/${gameId}`;
+  const res = await api.get(nextUrl || path, { signal, ...(nextUrl ? {} : { params: { page_size: pageSize, search, order } }) });
+  return res.data;
+}

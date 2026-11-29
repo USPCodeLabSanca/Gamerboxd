@@ -10,18 +10,19 @@ import {
   deleteReview,
   editReview,
   findUserGameReview,
+  searchReviews,
   getReview,
   getUserReviews,
   hasLikedReview,
   setReviewLike,
 } from "../services/reviewService";
 
-export function useReview(reviewId) {
+export function useReview(reviewId, enabled = true) {
   const { data: me } = useMe();
   return useQuery({
     queryKey: ["reviews", "detail", reviewId, me?.user_id],
     queryFn: () => getReview(reviewId),
-    enabled: !!reviewId,
+    enabled: !!reviewId && enabled,
     retry: false,
   });
 }
@@ -48,12 +49,12 @@ export function useUserGameReview(game) {
   });
 }
 
-export function useReviewLike(reviewId) {
+export function useReviewLike(reviewId, enabled = true) {
   const { data: me } = useMe();
   return useQuery({
     queryKey: ["reviews", "like", reviewId, me?.user_id],
     queryFn: () => hasLikedReview(reviewId, me),
-    enabled: !!me && !!reviewId,
+    enabled: !!me && !!reviewId && enabled,
     retry: false,
   });
 }
@@ -70,6 +71,7 @@ function useReviewMutation(mutationFn) {
     "listGames",
     "createdLists",
     "savedLists",
+    "searchLists",
   ];
   const queryClient = useQueryClient();
   return useMutation({
@@ -90,4 +92,17 @@ export function useDeleteReview() {
 }
 export function useSetReviewLike() {
   return useReviewMutation(setReviewLike);
+}
+
+export function useSearchReviews(filters = {}, enabled = true, gameId = null) {
+  const { data: me, isLoading } = useMe();
+  return useInfiniteQuery({
+    queryKey: ["reviews", "search", gameId, me?.user_id ?? null, filters],
+    queryFn: ({ pageParam, signal }) => searchReviews({ ...filters, gameId, nextUrl: pageParam, signal }),
+    initialPageParam: null,
+    getNextPageParam: (page) => page.next_url ?? undefined,
+    enabled: enabled && !isLoading,
+    retry: false,
+    staleTime: 30_000,
+  });
 }

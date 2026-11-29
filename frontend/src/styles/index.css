@@ -1,44 +1,98 @@
 @import "tailwindcss";
 
 @theme {
-  
-  --font-sans: 'Montserrat';
+  --font-sans: "Montserrat";
 
-  --color-roxo: #836DFF;
-  --color-vermelho: #B12528;
-  --color-amarelo: #F9E65B;
-  --color-turquesa: #0AFFF3;
+  --color-roxo: #836dff;
+  --color-vermelho: #b12528;
+  --color-amarelo: #f9e65b;
+  --color-turquesa: #0afff3;
   --color-verde: #5da127;
   --color-dark-lp: #181818;
   --color-cinza: #3e3e3e;
-  --color-dark-card: #1A1A1A;
+  --color-dark-card: #1a1a1a;
+}
+
+@layer components {
+  .page-container {
+    @apply min-h-screen bg-linear-to-b from-cinza to-black
+               text-white font-sans pt-28 pb-16
+               px-4 sm:px-8 lg:px-16;
+  }
+
+  .page-content {
+    @apply w-full max-w-7xl mx-auto;
+  }
+
+  .page-title {
+    @apply text-3xl md:text-4xl font-bold;
+  }
+
+  .section-title {
+    @apply text-xl font-semibold;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2
+               px-4 py-2.5 rounded-lg
+               bg-roxo text-white text-sm font-semibold
+               hover:brightness-110 active:scale-95
+               transition duration-200 cursor-pointer
+               disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2
+               px-4 py-2.5 rounded-lg
+               bg-white/5 border border-white/10
+               text-white/80 text-sm font-medium
+               hover:bg-white/10 hover:text-white
+               transition-colors cursor-pointer
+               disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2
+               px-4 py-2.5 rounded-lg
+               border border-red-500/30 text-red-400 text-sm
+               hover:bg-red-500/10 transition-colors
+               cursor-pointer disabled:opacity-50;
+  }
+
+  .input-field {
+    @apply bg-black/20 border border-white/10
+               rounded-lg px-4 py-2.5
+               text-sm text-white outline-none
+               placeholder:text-zinc-500
+               focus:border-roxo transition-colors;
+  }
 }
 
 .custom-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: #836dff #252525;
-    scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #836dff #252525;
+  scrollbar-gutter: stable;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+  width: 7px;
+  height: 7px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-    background: #252525;
-    border-radius: 10px;
+  background: #252525;
+  border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #836dff;
-    border-radius: 10px;
+  background: #836dff;
+  border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #9564d8;
+  background: #9564d8;
 }
 
 .custom-scrollbar::-webkit-scrollbar-corner {
-    background: transparent;
+  background: transparent;
 }

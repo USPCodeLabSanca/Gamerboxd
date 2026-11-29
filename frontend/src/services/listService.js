@@ -143,3 +143,31 @@ export async function removeGameFromList(listId, gameId) {
 
   return res.data;
 }
+
+export async function isGameInList(listId, game) {
+  let nextUrl = null;
+
+  do {
+    const data = await getListGames(listId, {
+      search: game.title,
+      pageSize: 20,
+      order: "!created_at",
+      nextUrl,
+    });
+
+    const found = data.content.some((item) => item.game_id === game.id);
+
+    if (found) return true;
+
+    nextUrl = data.next_url;
+  } while (nextUrl);
+
+  return false;
+}
+
+// Busca global ou restrita a um jogo.
+export async function searchLists({ gameId, pageSize = 10, search, order = "!save_count", nextUrl, signal } = {}) {
+  const path = gameId == null ? "/lists/search" : `/lists/search/${gameId}`;
+  const res = await api.get(nextUrl || path, { signal, ...(nextUrl ? {} : { params: { page_size: pageSize, search, order } }) });
+  return res.data;
+}

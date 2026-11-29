@@ -1,4 +1,5 @@
-import React from "react";
+import { Link } from "react-router-dom";
+import { useMe } from "../hooks/useAuth";
 import { motion } from "framer-motion";
 
 const links = {
@@ -16,6 +17,21 @@ const socials = [
 ];
 
 export default function Footer() {
+    const { data: me, isPending } = useMe();
+    if (isPending) return null;
+    if (me) return (
+        <footer className="bg-black border-t border-white/10 text-zinc-400 px-6 py-8">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-5 text-sm">
+                <Link to="/feed" className="font-bold text-white">GAMERBOXD</Link>
+                <nav aria-label="Rodapé" className="flex flex-wrap gap-5">
+                    <Link to="/games" className="hover:text-roxo">Jogos</Link>
+                    <Link to="/lists" className="hover:text-roxo">Listas</Link>
+                    <Link to="/members" className="hover:text-roxo">Membros</Link>
+                </nav>
+                <span>© {new Date().getFullYear()} Gamerboxd</span>
+            </div>
+        </footer>
+    );
     return (
         <footer className="w-full bg-black text-white border-t border-white/10">
             {/* Grid principal */}

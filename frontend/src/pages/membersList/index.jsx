@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ChevronDown, Search, User } from "lucide-react";
 
 import MemberCard from "../../components/MemberCard";
@@ -9,7 +9,21 @@ import { useGetUsers } from "../../hooks/useUsers";
 import { getErrorMessage } from "../../api/errors";
 
 export default function MembersListPage() {
-  const [search, setSearch] = useState("");
+  const location = useLocation();
+
+  const params = new URLSearchParams(location.search);
+
+  return (
+    <MembersListContent
+      key={location.key}
+      initialSearch={params.get("q") ?? ""}
+    />
+  );
+}
+
+function MembersListContent({ initialSearch }) {
+  const [search, setSearch] = useState(initialSearch);
+
   const [sortBy, setSortBy] = useState("!follower_count");
 
   const debouncedSearch = useDebounce(search);

@@ -15,16 +15,18 @@ export default function Review({ review: summary, gameClassName = "w-28", onDele
     const likeCountId = useId();
     const likeInFlight = useRef(false);
     const shareTimer = useRef(null);
-    const { data: review, isLoading, error } = useReview(summary.review_id);
-    const like = useReviewLike(summary.review_id);
+    const [editing, setEditing] = useState(false);
+    const detail = useReview(summary.review_id, editing && summary.completed === undefined);
+    const review = summary;
+    const hasRelation = review.rel != null;
+    const like = useReviewLike(summary.review_id, !hasRelation);
+    const liked = hasRelation ? review.rel === 50 || review.rel === 90 : like.data === true;
+    const checkingLike = !!me && !hasRelation && (like.isPending || like.isError);
     const remove = useDeleteReview();
     const setLike = useSetReviewLike();
-    const [editing, setEditing] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [shareMessage, setShareMessage] = useState("");
     useEffect(() => () => clearTimeout(shareTimer.current), []);
-    if (isLoading) return <p className="text-white">Carregando review...</p>;
-    if (error) return <p role="alert" className="text-white">{getErrorMessage(error)}</p>;
     if (!review) return null;
     const game = toCardGame(review.game);
     const owner = me?.user_id === review.reviewer.user_id;
@@ -34,14 +36,14 @@ export default function Review({ review: summary, gameClassName = "w-28", onDele
     const destructiveAction = `${actionClass} border-red-400/20 bg-red-400/5 text-red-300/80 hover:border-red-400/40 hover:bg-red-400/10 hover:text-red-200`;
 
     async function handleLike() {
-        if (authPending || pending || likeInFlight.current || (me && (like.isPending || like.isError))) return;
+        if (authPending || pending || likeInFlight.current || checkingLike) return;
         if (!me) {
             navigate('/login');
             return;
         }
         likeInFlight.current = true;
         try {
-            await setLike.mutateAsync({ reviewId: review.review_id, liked: !like.data });
+            await setLike.mutateAsync({ reviewId: review.review_id, liked: !liked });
         } catch { return; }
         finally { likeInFlight.current = false; }
     }
@@ -64,7 +66,7 @@ export default function Review({ review: summary, gameClassName = "w-28", onDele
     }
     return (
         <article className="flex w-full min-w-0 flex-col items-start gap-4 text-white sm:flex-row">
-            <Card game={game} status={false} className={`shrink-0 ${gameClassName}`} />
+            <Card game={game} status={false} showStats={false} className={`shrink-0 ${gameClassName}`} />
             <div className="flex w-full min-w-0 flex-1 flex-col gap-3 sm:w-auto">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                     <Link to={`/games/${game.id}`} className="min-w-0 text-2xl font-bold [overflow-wrap:anywhere] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-roxo">{game.title}</Link>
@@ -75,10 +77,10 @@ export default function Review({ review: summary, gameClassName = "w-28", onDele
                 </div>
                 <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{review.rating_text}</p>
                 <Rating value={review.rating_num} />
-                {review.time_played !== null && <p>{review.time_played} horas jogadas</p>}
+                {review.time_played != null && <p>{review.time_played} horas jogadas</p>}
                 <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" aria-label={like.data ? "Descurtir review" : "Curtir review"} aria-describedby={likeCountId} aria-pressed={like.data === true} aria-busy={setLike.isPending} disabled={authPending || pending || (!!me && (like.isPending || like.isError))} onClick={handleLike} className={`${actionClass} ${like.data ? "border-roxo/40 bg-roxo/15 text-roxo hover:bg-roxo/25" : "border-white/15 bg-white/5 text-white/60 hover:border-roxo/50 hover:bg-roxo/10 hover:text-roxo"}`}>
-                        <Heart aria-hidden="true" className="h-5 w-5" fill={like.data ? "currentColor" : "none"} />
+                    <button type="button" aria-label={liked ? "Descurtir review" : "Curtir review"} aria-describedby={likeCountId} aria-pressed={liked} aria-busy={setLike.isPending} disabled={authPending || pending || checkingLike} onClick={handleLike} className={`${actionClass} ${liked ? "border-roxo/40 bg-roxo/15 text-roxo hover:bg-roxo/25" : "border-white/15 bg-white/5 text-white/60 hover:border-roxo/50 hover:bg-roxo/10 hover:text-roxo"}`}>
+                        <Heart aria-hidden="true" className="h-5 w-5" fill={liked ? "currentColor" : "none"} />
                         <span id={likeCountId} aria-live="polite">{review.like_count}<span className="sr-only">{review.like_count === 1 ? " curtida" : " curtidas"}</span></span>
                     </button>
                     <div className="relative">
@@ -90,7 +92,9 @@ export default function Review({ review: summary, gameClassName = "w-28", onDele
                 {!me && <Link to="/login">Entre para curtir uma review.</Link>}
                 {confirmDelete && <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-white/75"><p>Excluir esta review? O jogo também será removido dos favoritos e completados marcados nesta review.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={pending} onClick={handleDelete} className={destructiveAction}>Confirmar exclusão</button><button type="button" disabled={pending} onClick={() => setConfirmDelete(false)} className={neutralAction}>Cancelar</button></div></div>}
                 {(remove.error || setLike.error || like.error) && <p role="alert">{getErrorMessage(remove.error || setLike.error || like.error)}</p>}
-                <ReviewModal game={game} review={review} isOpen={editing} onClose={() => setEditing(false)} />
+                {editing && summary.completed === undefined && detail.isPending && <p>Carregando dados da avaliação...</p>}
+                {editing && summary.completed === undefined && detail.isError && <p role="alert">{getErrorMessage(detail.error)} <button type="button" onClick={() => detail.refetch()}>Tentar novamente</button><button type="button" onClick={() => setEditing(false)}>Cancelar</button></p>}
+                <ReviewModal game={game} review={summary.completed !== undefined ? summary : detail.data} isOpen={editing && (summary.completed !== undefined || !!detail.data)} onClose={() => setEditing(false)} />
             </div>
         </article>
     );
