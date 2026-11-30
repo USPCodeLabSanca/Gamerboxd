@@ -150,7 +150,7 @@ async def view_followers(user_id: str = Depends(dep.user_id_exists), user_id_vie
     resolve_user_clearence(prev_relationship, uncleared_relationships)
         
     followers_page = await DB_read_user_followers(conn, user_id, page_query)
-    followers_page_with_urls = pag.convert_cursors_to_paths(followers_page, url)
+    followers_page_with_urls = pag.convert_cursors_to_urls(followers_page, url)
 
     return JSONResponse(followers_page_with_urls.model_dump())
 
@@ -170,7 +170,7 @@ async def view_followeds(user_id: str = Depends(dep.user_id_exists), user_id_vie
     resolve_user_clearence(prev_relationship, uncleared_relationships)
 
     followings_page = await DB_read_user_followings(conn, user_id, page_query)
-    followings_page_with_urls = pag.convert_cursors_to_paths(followings_page, url)
+    followings_page_with_urls = pag.convert_cursors_to_urls(followings_page, url)
 
     return JSONResponse(followings_page_with_urls.model_dump())
 
@@ -215,7 +215,7 @@ async def view_blocks(page_query = Depends(dep.validate_queries(["username", "cr
     """Busca os usuários bloqueados pelo usuário autenticado"""
 
     blockeds_page = await DB_read_user_blockeds(conn, user_id, page_query)
-    blockeds_page_with_url = pag.convert_cursors_to_paths(blockeds_page, url)
+    blockeds_page_with_url = pag.convert_cursors_to_urls(blockeds_page, url)
 
     return JSONResponse(blockeds_page_with_url.model_dump())
 
