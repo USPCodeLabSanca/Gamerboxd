@@ -166,7 +166,7 @@ async def rem_from_list(list_id: str = Depends(dep.list_is_owned_by_auth), game_
 
 
 @list_router.get("/game/{list_id}")
-async def view_list_games(list_id: str, page_query = Depends(dep.validate_queries(["name", "created_at"], "created_at")),
+async def view_list_games(list_id: str, page_query = Depends(dep.validate_queries(["title", "created_at"], "!created_at")),
     conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), url = Depends(dep.get_current_url)):
     """Busca os games que pertencem a uma lista do usuário"""
 
