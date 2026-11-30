@@ -41,6 +41,11 @@
                disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
+  .animated-button {
+    @apply text-white/80 text-lg hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl
+
+  }
+
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2
                px-4 py-2.5 rounded-lg

@@ -40,65 +40,65 @@ export default function ProfileHeader({ user }) {
     const confirmed = window.confirm(
       `Tem certeza de que deseja bloquear o usuário ${user.username}?`,
     );
-
     if (!confirmed) return;
-
     blockMutation.mutate(undefined, {
-      onSuccess: () => {
-        setBlockMenuIsOpen(false);
-      },
+      onSuccess: () => setBlockMenuIsOpen(false),
     });
   }
 
+  const banner =
+    getBannerUrl(user.banner) ||
+    "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80";
+  const avatar = getAvatarUrl(user.pfp);
+
   return (
-    <div className="w-screen lg:max-w-7xl flex flex-col items-center justify-center shadow-lg">
-      {/* 1. Área do Banner e Informações Principais */}
-      <div className="relative w-full h-96 rounded-lg overflow-hidden">
-        {/* Imagem de Fundo (Placeholder) */}
+    <div className="flex w-full min-w-0 max-w-7xl flex-col items-center justify-center">
+      {/* Banner: compacto no mobile, com informações sobrepostas no desktop. */}
+      <div className="relative isolate flex w-full min-w-0 flex-col justify-end rounded-xl bg-dark-card shadow-lg lg:min-h-96">
         <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={
-            getBannerUrl(user.banner)
-              ? { backgroundImage: `url(${getBannerUrl(user.banner)})` }
-              : {
-                  backgroundImage:
-                    "url('https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80')",
-                }
-          }
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 -z-10 h-44 rounded-xl bg-cover bg-center sm:h-56 lg:h-full"
+          style={{ backgroundImage: `url(${banner})` }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-44 rounded-xl bg-linear-to-t from-dark-card via-transparent to-transparent sm:h-56 lg:h-full lg:from-black/60"
         />
 
-        {/* Contêiner de Informações (Nome, Avatar e Stats) */}
-        <div className="absolute bottom-0 w-full px-8 pb-4 flex items-end justify-between">
-          {/* Lado Esquerdo: Avatar, Nome e Botão */}
-          <div className="flex items-center gap-5 bg-cinza/30 rounded-full px-6 py-2">
-            {/* Avatar Circular */}
-            <div className="w-24 h-24 rounded-full bg-[#4a4d5a] border-4 border-[#2c2c2c] flex items-center justify-center overflow-hidden z-10">
-              {getAvatarUrl(user.pfp) ? (
+        {/* Informações em fluxo normal para acomodar nomes longos e mensagens. */}
+        <div className="relative flex w-full min-w-0 flex-col items-center gap-4 px-3 pt-32 pb-4 sm:px-6 sm:pt-44 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pt-64">
+          <div className="flex w-full min-w-0 flex-col items-center gap-3 rounded-2xl px-3 py-3 lg:w-auto lg:flex-row lg:gap-5 lg:rounded-full lg:bg-black/60 lg:px-12 lg:py-2">
+            {/* Avatar */}
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[#2c2c2c] bg-[#4a4d5a] shadow-lg sm:h-24 sm:w-24">
+              {avatar ? (
                 <img
-                  src={getAvatarUrl(user.pfp)}
+                  src={avatar}
                   alt="Avatar"
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                 />
               ) : (
-                <User className="w-12 h-12 text-gray-400" />
+                <User className="h-12 w-12 text-gray-400" />
               )}
             </div>
 
-            {/* Username e Botão de Editar */}
-            <div className="flex flex-col items-start gap-1 pb-1">
-              <h1 className="text-2xl font-bold text-white tracking-wide">
+            {/* Username e ações */}
+            <div className="flex w-full min-w-0 flex-col items-center gap-2 text-center lg:w-auto lg:items-start lg:text-left">
+              <h1 className="max-w-full text-xl font-bold tracking-wide text-white [overflow-wrap:anywhere] sm:text-2xl">
                 @{user.username}
               </h1>
+
               {dono && (
                 <button
+                  type="button"
                   onClick={() => setIsEditModalOpen(true)}
-                  className="bg-roxo hover:bg-roxo/80 text-white text-xs font-semibold px-4 py-1 rounded-full transition-colors hover:cursor-pointer"
+                  className="min-h-10 cursor-pointer rounded-full bg-roxo px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-roxo/80"
                 >
                   editar perfil
                 </button>
               )}
+
               {!dono && (
-                <div className="flex items-center gap-2">
+                <div className="flex max-w-full flex-wrap items-center justify-center gap-2 lg:justify-start">
                   <button
                     type="button"
                     onClick={handleFollowToggle}
@@ -107,9 +107,7 @@ export default function ProfileHeader({ user }) {
                       blockMutation.isPending ||
                       blockMutation.isSuccess
                     }
-                    className="bg-roxo hover:bg-roxo/80 text-white text-xs
-                 font-semibold px-4 py-1 rounded-full
-                 transition-colors disabled:opacity-50"
+                    className="min-h-10 rounded-full bg-roxo px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-roxo/80 disabled:opacity-50"
                   >
                     {isPending
                       ? "Carregando..."
@@ -128,27 +126,20 @@ export default function ProfileHeader({ user }) {
                         blockMutation.isPending || blockMutation.isSuccess
                       }
                       onClick={() => setBlockMenuIsOpen((prev) => !prev)}
-                      className="p-1 rounded-full bg-black/40 hover:bg-black/60"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 hover:bg-black/60 disabled:opacity-50"
                     >
                       <Ellipsis size={20} />
                     </button>
 
                     {blockMenuIsOpen && (
-                      <div
-                        className="absolute left-0 bottom-full mb-2
-                        w-48 bg-cinza rounded-lg shadow-xl
-                        border border-gray-700 z-30 p-1"
-                      >
+                      <div className="absolute right-0 bottom-full z-30 mb-2 w-44 rounded-lg border border-gray-700 bg-cinza p-1 shadow-xl lg:left-0 lg:right-auto">
                         <button
                           type="button"
                           onClick={handleBlock}
                           disabled={blockMutation.isPending}
-                          className="flex items-center gap-2 w-full px-3 py-2
-                       text-sm text-red-400 hover:bg-white/10
-                       rounded-lg transition-colors"
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-400 transition-colors hover:bg-white/10"
                         >
-                          <Ban size={16} />
-
+                          <Ban size={16} className="shrink-0" />
                           {blockMutation.isPending
                             ? "Bloqueando..."
                             : "Bloquear usuário"}
@@ -160,62 +151,55 @@ export default function ProfileHeader({ user }) {
               )}
 
               {blockMutation.isError && (
-                <p className="text-red-400 text-xs">
+                <p
+                  role="alert"
+                  className="max-w-full text-xs text-red-400 [overflow-wrap:anywhere]"
+                >
                   {getErrorMessage(blockMutation.error)}
                 </p>
               )}
-
               {blockMutation.isSuccess && (
-                <p className="text-green-400 text-xs">Usuário bloqueado.</p>
+                <p role="status" className="text-xs text-green-400">
+                  Usuário bloqueado.
+                </p>
               )}
             </div>
           </div>
 
-          {/* Lado Direito: Estatísticas (Listas, Seguidores, Seguindo) */}
-          <div
-            className="flex items-center gap-6 pb-2 pr-10
-                bg-cinza/30 rounded-full px-6 py-2"
-          >
+          {/* Estatísticas: linha separada no celular. */}
+          <div className="flex w-full items-center justify-evenly gap-2 rounded-xl bg-black/60 px-3 py-2 sm:gap-4 sm:px-6 lg:w-auto lg:shrink-0 lg:gap-6 lg:rounded-full">
             {stats.map((stat, index) => (
               <React.Fragment key={stat.label}>
                 <button
                   type="button"
                   onClick={() => setConnectionsModal(stat.type)}
-                  className="group flex flex-col items-center
-                           cursor-pointer hover:bg-cinza/20 px-4 py-2 rounded-lg transition-colors"
+                  className="group flex min-w-0 flex-1 cursor-pointer flex-col items-center rounded-lg px-2 py-2 transition-colors hover:bg-cinza/20 sm:px-4 lg:flex-none"
                 >
-                  <span
-                    className="font-bold text-white text-base
-                                 leading-tight group-hover:text-roxo
-                                 transition-colors"
-                  >
+                  <span className="font-bold text-base leading-tight text-white transition-colors group-hover:text-roxo">
                     {stat.value}
                   </span>
-
-                  <span
-                    className="text-gray-200 text-lg
-                                 group-hover:text-white
-                                 transition-colors"
-                  >
+                  <span className="text-xs text-gray-200 transition-colors group-hover:text-white sm:text-sm lg:text-lg">
                     {stat.label}
                   </span>
                 </button>
-
                 {index < stats.length - 1 && (
-                  <div className="w-px h-8 bg-gray-500" />
+                  <div
+                    aria-hidden="true"
+                    className="h-8 w-px shrink-0 bg-gray-500"
+                  />
                 )}
               </React.Fragment>
             ))}
           </div>
         </div>
       </div>
+
       {(user.bio || dono) && (
-        <div className="w-full mt-4 px-6 py-4 bg-cinza/30 rounded-lg">
-          <h2 className="text-sm font-semibold text-gray-400 mb-2">
+        <div className="mt-4 w-full min-w-0 rounded-lg bg-cinza/30 px-4 py-4 sm:px-6">
+          <h2 className="mb-2 text-sm font-semibold text-gray-400">
             Sobre mim
           </h2>
-
-          <p className="text-white text-sm leading-relaxed whitespace-pre-wrap break-words">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-white [overflow-wrap:anywhere]">
             {user.bio || "Você ainda não adicionou uma biografia."}
           </p>
         </div>
@@ -227,7 +211,6 @@ export default function ProfileHeader({ user }) {
           onClose={() => setIsEditModalOpen(false)}
         />
       )}
-
       {connectionsModal && (
         <ConnectionsModal
           key={`${user.user_id}-${connectionsModal}`}

@@ -14,27 +14,20 @@ function renderActiveTab(activeTab, user, setActiveTab) {
   switch (activeTab) {
     case "home":
       return (
-        <div className="w-full flex flex-col gap-10">
+        <div className="flex w-full min-w-0 flex-col gap-10">
           <Favorites user={user} onViewAll={() => setActiveTab("curtidos")} />
-
           <Completed user={user} onViewAll={() => setActiveTab("100%")} />
-
           <RecentReviews user={user} onViewAll={() => setActiveTab("diario")} />
         </div>
       );
-
     case "diario":
       return <Diary user={user} />;
-
     case "listas":
       return <UserLists user={user} />;
-
     case "curtidos":
       return <Favorites user={user} full />;
-
     case "100%":
       return <Completed user={user} full />;
-
     default:
       return null;
   }
@@ -47,8 +40,11 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-b from-cinza to-black text-white font-semibold">
-        <div className="bg-roxo p-6 rounded-lg shadow-lg text-center">
+      <div className="flex min-h-screen items-center justify-center bg-linear-to-b from-cinza to-black px-4 font-semibold text-white">
+        <div
+          role="status"
+          className="rounded-lg bg-roxo p-6 text-center shadow-lg"
+        >
           <p>Carregando...</p>
         </div>
       </div>
@@ -57,29 +53,29 @@ export default function ProfilePage() {
 
   if (isError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-b from-cinza to-black text-white font-semibold">
-        <div className="bg-red-500 p-6 rounded-lg shadow-lg text-center">
+      <div className="flex min-h-screen items-center justify-center bg-linear-to-b from-cinza to-black px-4 font-semibold text-white">
+        <div
+          role="alert"
+          className="min-w-0 rounded-lg bg-red-500 p-6 text-center shadow-lg [overflow-wrap:anywhere]"
+        >
           <p>{getErrorMessage(error)}</p>
         </div>
       </div>
     );
   }
 
+  if (!user) return null;
+
   return (
-    // Container Mestre: Ocupa no mínimo a tela toda, fundo escuro, flex em coluna
-    <div className="min-h-screen bg-linear-to-b from-cinza to-black text-white flex flex-col font-sans">
-      {/* 2. Área Principal de Conteúdo */}
-      {/* O flex-1 faz o main ocupar o restante da tela caso falte conteúdo */}
-      {/* pt-20 compensa a altura da Navbar caso ela seja "fixed" no topo */}
-      <main className="flex-1 flex flex-col items-center w-full pt-20 pb-16">
-        <section>
+    <div className="flex min-h-screen min-w-0 flex-col bg-linear-to-b from-cinza to-black font-sans text-white">
+      <main className="flex w-full min-w-0 flex-1 flex-col items-center pt-20 pb-16">
+        <section className="w-full min-w-0 max-w-7xl px-3 sm:px-6">
           <ProfileHeader key={user_id} user={user} />
         </section>
-        <section>
+        <section className="w-full min-w-0 max-w-6xl px-3 sm:px-6">
           <ProfileNavBar activeTab={activeTab} onTabChange={setActiveTab} />
         </section>
-
-        <div className="w-full max-w-6xl flex flex-col gap-10 px-6 items-center">
+        <div className="flex w-full min-w-0 max-w-6xl flex-col items-center gap-10 px-3 sm:px-6">
           {renderActiveTab(activeTab, user, setActiveTab)}
         </div>
       </main>
