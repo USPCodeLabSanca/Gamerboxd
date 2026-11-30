@@ -3,14 +3,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRegister } from "../../hooks/useAuth";
 import { getErrorMessage } from "../../api/errors";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function Register() {
-  
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [agreeToTerms, setAgreeToTerms] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  // const [agreeToTerms, setAgreeToTerms] = useState(false);
 
   const register = useRegister();
   const navigate = useNavigate();
@@ -23,21 +24,26 @@ export default function Register() {
       return;
     }
 
-    register.mutate({ username, email, password }, {
-      onSuccess: () => {
-        navigate("/feed", { replace: true });
-      }
-    });
+    register.mutate(
+      { username, email, password },
+      {
+        onSuccess: () => {
+          navigate("/feed", { replace: true });
+        },
+      },
+    );
   }
 
+  function handleToggleVision() {
+    setShowPassword((prev) => !prev);
+  }
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen md:h-[calc(100vh-80px)] w-full md:overflow-hidden">
-      
       {/* imagem -> sem no mobile, visível no desktop */}
       <div className="hidden md:block md:h-full md:w-1/2 bg-black shrink-0 relative">
         <img
-          src="/eldenring.jpg"
+          src={`${import.meta.env.BASE_URL}eldenring.jpg`}
           alt="Elden Ring"
           className="w-full h-full object-cover object-top block"
         />
@@ -53,14 +59,18 @@ export default function Register() {
             GAMERBOXD
           </h1>
 
-          <h2 className="text-[#8b7df0] text-3xl md:text-4xl mb-1">Criar Conta</h2>
+          <h2 className="text-[#8b7df0] text-3xl md:text-4xl mb-1">
+            Criar Conta
+          </h2>
           <p className="text-xs text-white font-light mb-5 mt-2">
             Já possui uma conta? {/* link para o login */}
-            <Link to="/login" className="text-[#8b7df0] font-medium hover:underline">
+            <Link
+              to="/login"
+              className="text-[#8b7df0] font-medium hover:underline"
+            >
               Faça login aqui
             </Link>
           </p>
-
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
@@ -87,40 +97,49 @@ export default function Register() {
               />
             </div>
 
-            <div>
+            <div className="relative">
               <input
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder="Senha"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 className="w-full border-b border-gray-300 py-2 outline-none text-white placeholder-gray-400 bg-transparent focus:border-[#8b7df0] transition-colors"
               />
+              <button
+                type="button"
+                onClick={handleToggleVision}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute top-1/2 -translate-y-1/2 right-2 text-roxo cursor-pointer"
+              >
+                {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+              </button>
             </div>
 
-            <div>
+            <div className="relative">
               <input
                 name="confirmPassword"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder="Confirmar Senha"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 className="w-full border-b border-gray-300 py-2 outline-none text-white placeholder-gray-400 bg-transparent focus:border-[#8b7df0] transition-colors"
               />
+              <button
+                type="button"
+                onClick={handleToggleVision}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute top-1/2 -translate-y-1/2 right-2 text-roxo cursor-pointer"
+              >
+                {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+              </button>
             </div>
 
             <div className="flex items-center text-xs mt-1">
               <label className="flex items-center gap-2 text-white cursor-pointer">
-                <input 
-                  name="agreeToTerms"
-                  type="checkbox"
-                  checked={agreeToTerms}
-                  onChange={(e) => setAgreeToTerms(e.target.checked)} 
-                  className="accent-[#8b7df0] hover:cursor-pointer"
-                  required />
-                  Concordo com os Termos de Serviço e Política de Privacidade
+                Temos de serviço e privacidade em breve!
               </label>
             </div>
 
@@ -133,8 +152,8 @@ export default function Register() {
             </button>
           </form>
 
-          {register.isError && errorCardMessage(getErrorMessage(register.error))}
-
+          {register.isError &&
+            errorCardMessage(getErrorMessage(register.error))}
         </div>
       </div>
     </div>
@@ -142,9 +161,11 @@ export default function Register() {
 }
 
 function errorCardMessage(error) {
-
   return (
-    <div className="bg-red-100/50 border border-red-300 text-white px-4 py-3 rounded relative mb-4 mt-30" role="alert">
+    <div
+      className="bg-red-100/50 border border-red-300 text-white px-4 py-3 rounded relative mb-4 mt-30"
+      role="alert"
+    >
       <strong className="font-bold">Ops!</strong>
       <span className="block sm:inline"> {error}</span>
     </div>

@@ -87,8 +87,8 @@ async def delete_review(review_id: str = Depends(dep.review_is_owned_by_auth),
 
 
 @review_router.get("/created/{user_id}")
-async def get_created_reviews(user_id: str = Depends(dep.user_id_exists), page_query = Depends(dep.validate_queries(["title", "created_at", "updated_at"], "created_at")), 
-    conn = Depends(dep.get_conn), user_id_viewer = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
+async def get_created_reviews(user_id: str = Depends(dep.user_id_exists), page_query = Depends(dep.validate_queries(["title", "created_at", "updated_at"], "!created_at")), 
+    conn = Depends(dep.get_conn), user_id_viewer = Depends(dep.optional_login), url = Depends(dep.get_current_url)):
     """Retorna uma página com as mais recente reviews de um usuário"""
 
     # Verifica qual a relação do usuário visualizador com o usuário criador das reviews
@@ -107,7 +107,7 @@ async def get_created_reviews(user_id: str = Depends(dep.user_id_exists), page_q
         else:
             cr.rel = RelationshipStatus.ANY
 
-    created_reviews_page_with_urls = pag.convert_cursors_to_paths(created_reviews_page, path)
+    created_reviews_page_with_urls = pag.convert_cursors_to_urls(created_reviews_page, url)
 
     return JSONResponse(created_reviews_page_with_urls.model_dump())
 
@@ -129,7 +129,7 @@ async def get_reviews(page_query = Depends(dep.validate_queries(["title", "creat
         else:
             r.rel = RelationshipStatus.ANY
 
-    reviews_page_with_urls = pag.convert_cursors_to_paths(reviews_page, path)
+    reviews_page_with_urls = pag.convert_cursors_to_urls(reviews_page, path)
     
     return JSONResponse(reviews_page_with_urls.model_dump())
 
@@ -154,7 +154,7 @@ async def get_reviews_with_game(game_id: int, page_query = Depends(dep.validate_
         else:
             r.rel = RelationshipStatus.ANY
 
-    reviews_page_with_urls = pag.convert_cursors_to_paths(reviews_page, path)
+    reviews_page_with_urls = pag.convert_cursors_to_urls(reviews_page, path)
     
     return JSONResponse(reviews_page_with_urls.model_dump())
     
@@ -212,8 +212,8 @@ async def unlike_review(review_id: str, conn = Depends(dep.get_conn), user_id = 
 
 
 @review_router.get("/like/users/{review_id}")
-async def get_review_likers(review_id: str, page_query = Depends(dep.validate_queries(["username", "created_at"], "!created_at")),
-    conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
+async def get_review_likers(review_id: str, page_query = Depends(dep.validate_queries(["username", "created_at"], "created_at")),
+    conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), url = Depends(dep.get_current_url)):
     """Retorna quem tem dado like na review"""
 
     review_creator_id = await DB_read_review_creator(conn, review_id)
@@ -225,17 +225,17 @@ async def get_review_likers(review_id: str, page_query = Depends(dep.validate_qu
     await resolve_review_clearence(conn, review_id,  user_id, review_creator_id)
 
     review_likes_page = await DB_read_review_likers(conn, review_id, page_query)
-    review_likes_page_with_urls = pag.convert_cursors_to_paths(review_likes_page, path)
+    review_likes_page_with_urls = pag.convert_cursors_to_urls(review_likes_page, url)
     
     return JSONResponse(review_likes_page_with_urls.model_dump())
 
 
 @review_router.get("/like/reviews")
-async def get_liked_reviews(page_query = Depends(dep.validate_queries(["title", "created_at"], "!created_at")),
-    conn = Depends(dep.get_conn), user_id = Depends(dep.require_login),  path = Depends(dep.get_current_url)):
+async def get_liked_reviews(page_query = Depends(dep.validate_queries(["title", "created_at", "updated_at"], "!created_at")),
+    conn = Depends(dep.get_conn), user_id = Depends(dep.require_login),  url = Depends(dep.get_current_url)):
     """Retorna as reviews para qual o usuário já deu like"""
 
     user_review_likes_page = await DB_read_user_likes(conn, user_id, page_query)
-    user_review_likes_page_with_urls = pag.convert_cursors_to_paths(user_review_likes_page, path)
+    user_review_likes_page_with_urls = pag.convert_cursors_to_urls(user_review_likes_page, url)
     
     return JSONResponse(user_review_likes_page_with_urls.model_dump())

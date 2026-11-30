@@ -3,10 +3,12 @@ import { Link, useLocation } from "react-router-dom";
 import { ChevronDown, Search, User } from "lucide-react";
 
 import MemberCard from "../../components/MemberCard";
-import { formatNumber } from "../../utils/formatters";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useGetUsers } from "../../hooks/useUsers";
 import { getErrorMessage } from "../../api/errors";
+
+import { formatNumber } from "../../utils/formatters";
+import { getAvatarUrl } from "../../utils/profileImages";
 
 export default function MembersListPage() {
   const location = useLocation();
@@ -57,7 +59,9 @@ function MemberFilters({ search, setSearch, sortBy, setSortBy }) {
   return (
     <div className="mb-5">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-zinc-700 pb-3 mb-4">
-        <h2 className="text-white tracking-wider">Todos os membros</h2>
+        <h2 className="text-white text-xl font-semibold tracking-wider">
+          Todos os membros
+        </h2>
 
         <div className="relative w-full md:w-auto">
           <select
@@ -185,7 +189,9 @@ function MainContent({ search, sortBy }) {
 
   return (
     <>
-      <p className="text-zinc-400 text-sm mb-4">{total} membros encontrados</p>
+      <p className="text-white/80 text-lg font-semibold mb-4">
+        {total} membros encontrados
+      </p>
 
       <div className="flex flex-col">
         {/* Cabeçalho da lista */}
@@ -290,7 +296,9 @@ function SidebarPopularMembers() {
   return (
     <aside className="h-fit">
       <div className="border-b border-zinc-700 pb-3 mb-5">
-        <h3 className="text-white tracking-wider">Membros populares</h3>
+        <h3 className="text-white/80 text-lg font-semibold tracking-wider">
+          Membros populares
+        </h3>
       </div>
 
       {isLoading ? (
@@ -319,9 +327,9 @@ function SidebarPopularMembers() {
                 transition-all
               "
               >
-                {member.pfp ? (
+                {getAvatarUrl(member.pfp) ? (
                   <img
-                    src={member.pfp}
+                    src={getAvatarUrl(member.pfp)}
                     alt={member.username}
                     className="w-full h-full object-cover"
                   />

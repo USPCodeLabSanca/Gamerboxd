@@ -1,3 +1,4 @@
+import { getAvatarUrl, getBannerUrl } from "../../../utils/profileImages";
 import { useState } from "react";
 import { getErrorMessage } from "../../../api/errors";
 import { useEditProfile, useGetBlocks } from "../../../hooks/useUsers";
@@ -30,24 +31,24 @@ export default function EditProfileModal({ user, onClose }) {
     }));
   }
 
-  function handleSelectAvatar(url) {
+  function handleSelectAvatar(id) {
     setForm((prev) => ({
       ...prev,
-      pfp: url,
+      pfp: id,
     }));
   }
 
-  function handleSelectBanner(url) {
+  function handleSelectBanner(id) {
     setForm((prev) => ({
       ...prev,
-      banner: url,
+      banner: id,
     }));
   }
 
   function handleSubmit(event) {
     event.preventDefault();
 
-    editMutation.mutate(form, {
+    editMutation.mutate({ ...form, pfp: form.pfp || null, banner: form.banner || null }, {
       onSuccess: () => {
         onClose();
       },
@@ -72,9 +73,9 @@ export default function EditProfileModal({ user, onClose }) {
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           {/* Preview do banner */}
           <div className="relative w-full h-48 rounded-xl overflow-hidden bg-black/30">
-            {form.banner ? (
+            {getBannerUrl(form.banner) ? (
               <img
-                src={form.banner}
+                src={getBannerUrl(form.banner)}
                 alt="Preview do banner"
                 className="w-full h-full object-cover"
               />
@@ -85,9 +86,9 @@ export default function EditProfileModal({ user, onClose }) {
             )}
 
             <div className="absolute bottom-4 left-4 w-20 h-20 rounded-full overflow-hidden border-4 border-[#2c2c2c] bg-[#4a4d5a]">
-              {form.pfp ? (
+              {getAvatarUrl(form.pfp) ? (
                 <img
-                  src={form.pfp}
+                  src={getAvatarUrl(form.pfp)}
                   alt="Preview do avatar"
                   className="w-full h-full object-cover"
                 />
@@ -157,13 +158,13 @@ export default function EditProfileModal({ user, onClose }) {
 
             <div className="flex gap-4 overflow-x-auto pb-2 custom-scrollbar">
               {avatarOptions.map((avatar) => {
-                const selected = form.pfp === avatar.url;
+                const selected = form.pfp === avatar.id;
 
                 return (
                   <button
                     key={avatar.id}
                     type="button"
-                    onClick={() => handleSelectAvatar(avatar.url)}
+                    onClick={() => handleSelectAvatar(avatar.id)}
                     className={`shrink-0 w-24 h-24 rounded-full overflow-hidden border-4 transition-all ${
                       selected
                         ? "border-roxo scale-105"
@@ -187,13 +188,13 @@ export default function EditProfileModal({ user, onClose }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {bannerOptions.map((banner) => {
-                const selected = form.banner === banner.url;
+                const selected = form.banner === banner.id;
 
                 return (
                   <button
                     key={banner.id}
                     type="button"
-                    onClick={() => handleSelectBanner(banner.url)}
+                    onClick={() => handleSelectBanner(banner.id)}
                     className={`rounded-xl overflow-hidden border-4 transition-all ${
                       selected
                         ? "border-roxo scale-[1.02]"

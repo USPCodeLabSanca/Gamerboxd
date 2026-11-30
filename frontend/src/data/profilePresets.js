@@ -1,19 +1,23 @@
+import { getAvatarUrl, getBannerUrl } from "../utils/profileImages";
+
 export const avatarOptions = Array.from({ length: 14 }, (_, index) => {
   const numero = index + 1;
+  const id = `avatar${numero}`;
 
   return {
-    id: `avatar-${numero}`,
-    url: `/presets/avatares/avatar${numero}.png`,
-    name: `Avatar ${numero}`
+    id,
+    url: getAvatarUrl(id),
+    name: `Avatar ${numero}`,
   };
 });
 
 export const bannerOptions = Array.from({ length: 16 }, (_, index) => {
   const numero = index + 1;
+  const id = `banner${numero}`;
 
   return {
-    id: `banner-${numero}`,
-    url: `/presets/banners/banner${numero}.png`,
-    name: `Banner ${numero}`
+    id,
+    url: getBannerUrl(id),
+    name: `Banner ${numero}`,
   };
 });

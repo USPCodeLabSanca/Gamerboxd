@@ -243,6 +243,8 @@ const Digits = ({ value }) => (
   </span>
 );
 
+const DEFAULT_ITEMS = [];
+
 const FlexCarousel = ({
   items = DEFAULT_ITEMS,
   preset = "liquid",

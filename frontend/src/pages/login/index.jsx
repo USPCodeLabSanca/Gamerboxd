@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { useLogin } from "../../hooks/useAuth";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +8,8 @@ import { getErrorMessage } from "../../api/errors";
 export default function Login() {
   const [emailOrUsername, setEmailOrUsername] = useState("");
   const [password, setPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);
 
   const login = useLogin();
   const navigate = useNavigate();
@@ -19,7 +22,10 @@ export default function Login() {
         navigate("/feed", { replace: true });
       }
     })
+  }
 
+  function handleVisionToggle() {
+    setShowPassword((prev) => !prev);
   }
 
   return (
@@ -28,7 +34,7 @@ export default function Login() {
       {/* Imagem (Some no celular, aparece no PC) */}
       <div className="hidden md:block md:h-full md:w-1/2 bg-black shrink-0 shadow-inner relative">
         <img
-          src="/gta-vi.jpg"
+          src={`${import.meta.env.BASE_URL}gta-vi.jpg`}
           alt="GTA VI"
           className="w-full h-full object-cover object-top block shadow-[inset_0_0_50px_rgba(0,0,0,0.5)]"
         />
@@ -67,26 +73,24 @@ export default function Login() {
               />
             </div>
 
-            <div>
+            <div className="relative">
               <input
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder="Senha"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full border-b border-gray-300 py-2 outline-none text-white placeholder-gray-400 bg-transparent focus:border-[#8b7df0] transition-colors"
+                className="w-full border-b border-gray-300 py-2 outline-none text-white placeholder-gray-400 bg-transparent focus:border-roxo transition-colors"
               />
-            </div>
-
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs mt-1 gap-4 sm:gap-0">
-              <a href="#" className="text-[#8b7df0] font-medium hover:underline">
-                Esqueceu sua senha?
-              </a>
-              <label className="flex items-center gap-2 text-white cursor-pointer">
-                <input type="checkbox" className="accent-[#8b7df0]" />
-                Relembrar usuário?
-              </label>
+              <button
+                type="button"
+                onClick={handleVisionToggle}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute top-1/2 -translate-y-1/2 right-2 text-roxo cursor-pointer"
+              >
+                {showPassword ? <EyeOff size={20}/> : <Eye size={20} />}
+              </button>
             </div>
 
             <button

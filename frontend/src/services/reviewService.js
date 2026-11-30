@@ -1,3 +1,4 @@
+import { getPaginationPath } from "../utils/pagination";
 import api from '../api/client';
 
 export async function getReview(reviewId) {
@@ -6,7 +7,7 @@ export async function getReview(reviewId) {
 }
 
 export async function getUserReviews(userId, { nextUrl, search, pageSize = 10, order = '!created_at' } = {}) {
-    const res = await api.get(nextUrl || `/reviews/created/${userId}`, nextUrl ? {} : {
+    const res = await api.get(getPaginationPath(`/reviews/created/${userId}`, nextUrl), nextUrl ? {} : {
         params: { search, page_size: pageSize, order },
     });
     return res.data;
@@ -26,7 +27,7 @@ export async function findUserGameReview(userId, game) {
 export async function hasLikedReview(reviewId, user) {
     let nextUrl;
     do {
-        const res = await api.get(nextUrl || `/reviews/like/users/${reviewId}`, nextUrl ? {} : {
+        const res = await api.get(getPaginationPath(`/reviews/like/users/${reviewId}`, nextUrl), nextUrl ? {} : {
             params: { search: user.username, page_size: 50 },
         });
         if (res.data.content.some((item) => item.user_id === user.user_id)) return true;
@@ -58,6 +59,6 @@ export async function setReviewLike({ reviewId, liked }) {
 // Busca global ou restrita a um jogo.
 export async function searchReviews({ gameId, pageSize = 10, search, order = "!like_count", nextUrl, signal } = {}) {
   const path = gameId == null ? "/reviews/search" : `/reviews/search/${gameId}`;
-  const res = await api.get(nextUrl || path, { signal, ...(nextUrl ? {} : { params: { page_size: pageSize, search, order } }) });
+  const res = await api.get(getPaginationPath(path, nextUrl), { signal, ...(nextUrl ? {} : { params: { page_size: pageSize, search, order } }) });
   return res.data;
 }

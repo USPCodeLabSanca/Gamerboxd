@@ -1,3 +1,4 @@
+import { getPaginationPath } from "../utils/pagination";
 import api from "../api/client";
 
 export async function register(username, email, password) {
@@ -56,7 +57,7 @@ export async function getFollowers(userId, {
 } = {}) {
 
     const res = await api.get(
-        nextUrl || `/users/follow/followers/${userId}`,
+        getPaginationPath(`/users/follow/followers/${userId}`, nextUrl),
         nextUrl ? {} : {
             params: {
                 page_size: pageSize,
@@ -81,7 +82,7 @@ export async function getFollowings(userId, {
 } = {}) {
 
     const res = await api.get(
-        nextUrl || `/users/follow/followings/${userId}`,
+        getPaginationPath(`/users/follow/followings/${userId}`, nextUrl),
         nextUrl ? {} : {
             params: {
                 page_size: pageSize,
@@ -117,7 +118,7 @@ export async function getBlocks({
 } = {}) {
 
     const res = await api.get(
-        nextUrl || '/users/block',
+        getPaginationPath('/users/block', nextUrl),
         nextUrl ? {} : {
             params: {
                 page_size: pageSize,
@@ -141,7 +142,7 @@ export async function getUsers({
 } = {}) {
     
     const res = await api.get(
-        nextUrl || '/users/search',
+        getPaginationPath('/users/search', nextUrl),
         nextUrl ? { signal } : {
             signal,
             params: {
@@ -165,7 +166,7 @@ export async function getSuggestions({
 } = {}) {
     
     const res = await api.get(
-        nextUrl || 'users/suggestions',
+        getPaginationPath("/users/suggestions", nextUrl),
         nextUrl ? {} : {
             params: {
                 page_size: pageSize,

@@ -1,10 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Card from "../../components/gameCard";
+import Review from "../../components/gameReview";
+
+import { getErrorMessage } from "../../api/errors";
 
 import { useGames, useAllGames } from "../../hooks/useGames";
 import { toCardGame } from "../../services/gameService";
 import { useUserGameReview } from "../../hooks/useReviews";
+import { useSearchReviews } from "../../hooks/useReviews";
 
 import { sortGames, inDecade } from "../../utils/gameFilters";
 
@@ -199,10 +203,14 @@ function Filter({ sort, decade, onSort, onDecade, onClear, hasFilter }) {
 
   return (
     <div ref={barRef} className="flex flex-wrap items-center gap-3">
-      <span className="text-sm text-white/60">Filtrar por</span>
+      <span className="text-sm text-white/80 font-semibold">
+        Filtros em breve!
+      </span>
 
       <div className="flex items-stretch divide-x divide-white/15 rounded-md bg-neutral-700/80 ring-1 ring-white/10">
-        {FILTERS.map((filter, i) => {
+        {/* FILTROS AINDA NÃO FUNCIONAM, POR ENQUANTO DEIXAREMOS SEM */}
+
+        {/* {FILTERS.map((filter, i) => {
           const selected = selectedOf(filter);
           const isOpen = open === filter.key;
 
@@ -278,7 +286,7 @@ function Filter({ sort, decade, onSort, onDecade, onClear, hasFilter }) {
               )}
             </div>
           );
-        })}
+        })} */}
       </div>
 
       {hasFilter && (
@@ -540,17 +548,77 @@ function FilteredGrid({ search, sort, decade, onBack }) {
   );
 }
 
+
 function PopularReviews() {
+  const [order, setOrder] = useState("!created_at");
+  const reviews = useSearchReviews({ pageSize: 5, order });
+  const reviewItems = reviews.data?.pages.flatMap((page) => page.content) ?? [];
+  
   return (
-    <div className="mb-10 text-white">
-      <div className="mt-20 w-full border-b border-white py-2">
-        <p className="text-white text-xl font-bold before:content-[' '] before:w-2 before:h-4 before:bg-roxo flex items-center gap-2 before:rounded-2xl">
-          Avaliações populares da semana
-        </p>
+    <section className="min-w-0">
+      <SectionHeading
+        title="Atividade da comunidade"
+        to="/reviews"
+        label="Todas as reviews"
+        />
+      <div
+        className="flex gap-5 border-b border-white/10 mb-6"
+        aria-label="Ordenar reviews"
+        >
+        {[
+          ["!created_at", "Recentes"],
+          ["!like_count", "Mais curtidas"],
+        ].map(([value, label]) => (
+          <button
+          key={value}
+          type="button"
+          aria-pressed={order === value}
+            onClick={() => setOrder(value)}
+            className={`pb-3 border-b-2 text-sm font-medium transition-colors ${order === value ? "border-roxo text-roxo" : "border-transparent text-zinc-400 hover:text-white"}`}
+            >
+            {label}
+          </button>
+        ))}
       </div>
-      <p className="mt-4 text-white/60">
-        As avaliações em destaque estarão disponíveis em breve.
-      </p>
-    </div>
+      <QueryState
+        query={reviews}
+        empty={!reviewItems.length}
+        message="Ainda não há reviews disponíveis."
+        />
+      <div className="flex flex-col gap-6">
+        {reviewItems.map((review) => (
+          <div key={review.review_id} className="border-b border-white/10 pb-6">
+            <Review review={review} />
+          </div>
+        ))}
+      </div>import { getErrorMessage } from "../../api/errors";
+      {reviews.hasNextPage && (
+        <button
+        type="button"
+        className="btn-secondary mt-6 w-full"
+        disabled={reviews.isFetching}
+        onClick={() => reviews.fetchNextPage()}
+        >
+          {reviews.isFetchingNextPage ? "Carregando..." : "Mais reviews"}
+        </button>
+      )}
+    </section>
   );
+}
+
+function SectionHeading({ title, to, label }) {
+  const animatedLink =
+    "text-white/80 text-lg hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
+
+  return <header className="flex flex-wrap items-center justify-between gap-2 mb-4 mt-8 border-b border-white py-2">
+    <h2 className="text-white text-xl font-bold before:content-[' '] before:w-2 before:h-4 before:bg-roxo flex items-center gap-2 before:rounded-2xl">{title}</h2>
+    <Link to={to} className={animatedLink}>{label}</Link>
+  </header>;
+}
+
+function QueryState({ query, empty, message }) {
+  if (query.isLoading) return <p role="status" className="text-zinc-400 py-4">Carregando...</p>;
+  if (query.isError) return <div role="alert" className="text-red-400 text-sm py-4">{getErrorMessage(query.error)} <button type="button" className="btn-secondary" onClick={() => query.refetch()}>Tentar novamente</button></div>;
+  if (query.isSuccess && empty) return <p className="text-zinc-400 text-sm py-4">{message}</p>;
+  return null;
 }

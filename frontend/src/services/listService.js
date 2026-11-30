@@ -1,3 +1,4 @@
+import { getPaginationPath } from "../utils/pagination";
 import api from "../api/client";
 
 // ==========================
@@ -15,7 +16,7 @@ export async function getCreatedLists(
   { pageSize, cursor, search, order, nextUrl } = {},
 ) {
   const res = await api.get(
-    nextUrl || `/lists/created/${userId}`,
+    getPaginationPath(`/lists/created/${userId}`, nextUrl),
     nextUrl
       ? {}
       : {
@@ -39,7 +40,7 @@ export async function getSavedLists({
   nextUrl,
 } = {}) {
   const res = await api.get(
-    nextUrl || "/lists/save",
+    getPaginationPath("/lists/save", nextUrl),
     nextUrl
       ? {}
       : {
@@ -60,7 +61,7 @@ export async function getListGames(
   { pageSize, cursor, search, order, nextUrl } = {},
 ) {
   const res = await api.get(
-    nextUrl || `/lists/game/${listId}`,
+    getPaginationPath(`/lists/game/${listId}`, nextUrl),
     nextUrl
       ? {}
       : {
@@ -168,6 +169,6 @@ export async function isGameInList(listId, game) {
 // Busca global ou restrita a um jogo.
 export async function searchLists({ gameId, pageSize = 10, search, order = "!save_count", nextUrl, signal } = {}) {
   const path = gameId == null ? "/lists/search" : `/lists/search/${gameId}`;
-  const res = await api.get(nextUrl || path, { signal, ...(nextUrl ? {} : { params: { page_size: pageSize, search, order } }) });
+  const res = await api.get(getPaginationPath(path, nextUrl), { signal, ...(nextUrl ? {} : { params: { page_size: pageSize, search, order } }) });
   return res.data;
 }

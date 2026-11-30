@@ -1,3 +1,4 @@
+import { getAvatarUrl } from "../utils/profileImages";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Heart, Pencil, Share2, Trash2 } from "lucide-react";
@@ -57,7 +58,9 @@ export default function Review({ review: summary, gameClassName = "w-28", onDele
     async function handleShare() {
         let message;
         try {
-            await navigator.clipboard.writeText(`${window.location.origin}/games/${game.id}?review=${review.review_id}`);
+            const url = new URL(`${import.meta.env.BASE_URL}games/${game.id}`, window.location.origin);
+            url.searchParams.set("review", review.review_id);
+            await navigator.clipboard.writeText(url.href);
             message = "Link copiado!";
         } catch { message = "Não foi possível copiar o link."; }
         clearTimeout(shareTimer.current);
@@ -71,7 +74,7 @@ export default function Review({ review: summary, gameClassName = "w-28", onDele
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                     <Link to={`/games/${game.id}`} className="min-w-0 text-2xl font-bold [overflow-wrap:anywhere] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-roxo">{game.title}</Link>
                     <Link to={`/profile/${review.reviewer.user_id}`} className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-xs text-white/50 transition-colors hover:text-roxo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-roxo">
-                        {review.reviewer.pfp && <img src={review.reviewer.pfp} alt="" className="h-5 w-5 shrink-0 rounded-full" />}
+                        {getAvatarUrl(review.reviewer.pfp) && <img src={getAvatarUrl(review.reviewer.pfp)} alt="" className="h-5 w-5 shrink-0 rounded-full" />}
                         <span className="min-w-0 [overflow-wrap:anywhere]">por {review.reviewer.username}</span>
                     </Link>
                 </div>

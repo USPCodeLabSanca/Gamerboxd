@@ -68,7 +68,7 @@ async def edit_list(new_list: ListEdit, list_id: str = Depends(dep.list_is_owned
 
 @list_router.get("/created/{user_id}")
 async def view_created_lists(user_id: str = Depends(dep.user_id_exists), page_query = Depends(dep.validate_queries(["name", "created_at", "updated_at"], "!updated_at")),
-    conn = Depends(dep.get_conn), user_id_viewer = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
+    conn = Depends(dep.get_conn), user_id_viewer = Depends(dep.optional_login), url = Depends(dep.get_current_url)):
     """Busca as listas criadas pelo usuário"""
 
     # Verifica qual a relação do usuário visualizador com o usuário criador das listas
@@ -83,7 +83,7 @@ async def view_created_lists(user_id: str = Depends(dep.user_id_exists), page_qu
             has_saved = await DB_read_user_has_saved_list(conn, cl.list_id, user_id_viewer)
             cl.rel = RelationshipStatus.SAVED if has_saved else RelationshipStatus.ANY
 
-    created_lists_page_with_urls = pag.convert_cursors_to_paths(created_lists_page, path)
+    created_lists_page_with_urls = pag.convert_cursors_to_urls(created_lists_page, url)
 
     return JSONResponse(created_lists_page_with_urls.model_dump())
 
@@ -126,11 +126,11 @@ async def unsave_list(list_id: str, conn = Depends(dep.get_conn), user_id = Depe
 
 @list_router.get("/save")
 async def view_saved_lists(page_query = Depends(dep.validate_queries(["name", "created_at"], "!created_at")),
-    conn = Depends(dep.get_conn), user_id = Depends(dep.require_login), path = Depends(dep.get_current_url)):
+    conn = Depends(dep.get_conn), user_id = Depends(dep.require_login), url = Depends(dep.get_current_url)):
     """Busca as listas salvas pelo usuário autenticado"""
 
     saved_lists_page = await DB_read_user_saved_lists(conn, user_id, page_query)
-    saved_lists_page_with_urls = pag.convert_cursors_to_paths(saved_lists_page, path)
+    saved_lists_page_with_urls = pag.convert_cursors_to_urls(saved_lists_page, url)
 
     return JSONResponse(saved_lists_page_with_urls.model_dump())
 
@@ -167,8 +167,8 @@ async def rem_from_list(list_id: str = Depends(dep.list_is_owned_by_auth), game_
 
 
 @list_router.get("/game/{list_id}")
-async def view_list_games(list_id: str, page_query = Depends(dep.validate_queries(["title", "created_at"], "created_at")),
-    conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
+async def view_list_games(list_id: str, page_query = Depends(dep.validate_queries(["title", "created_at"], "!created_at")),
+    conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), url = Depends(dep.get_current_url)):
     """Busca os games que pertencem a uma lista do usuário"""
 
     list_creator_id = await DB_read_list_creator(conn, list_id)
@@ -179,7 +179,7 @@ async def view_list_games(list_id: str, page_query = Depends(dep.validate_querie
     await resolve_list_clearence(conn, list_id, user_id, list_creator_id)
 
     list_games_page = await DB_read_list_games(conn, list_id, page_query)
-    list_games_page_with_urls = pag.convert_cursors_to_paths(list_games_page, path)
+    list_games_page_with_urls = pag.convert_cursors_to_urls(list_games_page, url)
 
     return JSONResponse(list_games_page_with_urls.model_dump())
 
@@ -204,7 +204,7 @@ async def view_lists(page_query = Depends(dep.validate_queries(["name", "created
         else:
             l.rel = RelationshipStatus.ANY
 
-    lists_page_with_urls = pag.convert_cursors_to_paths(lists_page, path)
+    lists_page_with_urls = pag.convert_cursors_to_urls(lists_page, path)
 
     return JSONResponse(lists_page_with_urls.model_dump())
 
@@ -231,7 +231,7 @@ async def view_lists_with_game(game_id: int, page_query = Depends(dep.validate_q
         else:
             l.rel = RelationshipStatus.ANY
 
-    list_games_page_with_urls = pag.convert_cursors_to_paths(lists_page, path)
+    list_games_page_with_urls = pag.convert_cursors_to_urls(lists_page, path)
 
     return JSONResponse(list_games_page_with_urls.model_dump())
 

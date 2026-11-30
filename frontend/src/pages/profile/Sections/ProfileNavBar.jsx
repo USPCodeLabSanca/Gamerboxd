@@ -10,7 +10,7 @@ const NAV_ITEMS = [
 
 export default function ProfileNavBar({ activeTab = "jogos", onTabChange }) {
   return (
-    <div className="min-w-4xl flex justify-around pt-8 mb-8 border-b border-white/20">
+    <div className="w-10/12 lg:min-w-4xl flex justify-around gap-2 pt-8 mb-8 border-b border-white/20">
       {NAV_ITEMS.map(({ id, label, icon: Icon, iconClass }) => {
         const isActive = activeTab === id;
         return (

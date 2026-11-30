@@ -1,3 +1,4 @@
+import { getAvatarUrl } from "../utils/profileImages";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -419,9 +420,9 @@ function MemberResult({ member, onSelect }) {
                 flex items-center justify-center
             "
       >
-        {member.pfp ? (
+        {getAvatarUrl(member.pfp) ? (
           <img
-            src={member.pfp}
+            src={getAvatarUrl(member.pfp)}
             alt=""
             loading="lazy"
             decoding="async"

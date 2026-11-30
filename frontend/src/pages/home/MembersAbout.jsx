@@ -1,3 +1,4 @@
+import { getAvatarUrl, getBannerUrl } from "../../utils/profileImages";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   UserPlus,
@@ -12,7 +13,7 @@ const activities = [
   {
     id: 1,
     username: "Dnix00",
-    avatar: "/presets/avatares/avatar1.png",
+    avatar: getAvatarUrl("avatar1"),
     action: "Começou a seguir você",
     icon: UserPlus,
     color: "text-blue-400",
@@ -21,7 +22,7 @@ const activities = [
   {
     id: 2,
     username: "Gonas69",
-    avatar: "/presets/avatares/avatar3.png",
+    avatar: getAvatarUrl("avatar3"),
     action: "Curtiu sua review",
     icon: Heart,
     color: "text-red-400",
@@ -30,7 +31,7 @@ const activities = [
   {
     id: 3,
     username: "FloppyBitu",
-    avatar: "/presets/avatares/avatar4.png",
+    avatar: getAvatarUrl("avatar4"),
     action: "Salvou sua lista",
     icon: Bookmark,
     color: "text-yellow-400",
@@ -39,7 +40,7 @@ const activities = [
   {
     id: 4,
     username: "Muhprom",
-    avatar: "/presets/avatares/avatar2.png",
+    avatar: getAvatarUrl("avatar2"),
     action: "Publicou uma nova review",
     icon: MessageSquare,
     color: "text-roxo",
@@ -151,7 +152,7 @@ function ProfileCard() {
       {/* Banner */}
       <div className="relative w-full h-28">
         <img
-          src="/presets/banners/banner2.png"
+          src={getBannerUrl("banner2")}
           alt=""
           loading="lazy"
           className="absolute inset-0 w-full h-full object-cover"
@@ -162,7 +163,7 @@ function ProfileCard() {
 
       <div className="relative px-6 pb-6 text-center">
         <img
-          src="/presets/avatares/avatar2.png"
+          src={getAvatarUrl("avatar2")}
           alt=""
           loading="lazy"
           className="relative w-20 h-20 mx-auto -mt-10 rounded-full object-cover border-4 border-dark-card"
