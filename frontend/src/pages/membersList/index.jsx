@@ -1,52 +1,51 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ChevronDown, Search, User } from "lucide-react";
+
 import MemberCard from "../../components/MemberCard";
 import { formatNumber } from "../../utils/formatters";
-import { members } from "../../mocks/members";
-import { popularMembers } from "../../mocks/popularMembers";
-import { ChevronDown } from "lucide-react";
+import { useDebounce } from "../../hooks/useDebounce";
+import { useGetUsers } from "../../hooks/useUsers";
+import { getErrorMessage } from "../../api/errors";
 
 export default function MembersListPage() {
-  const [page, setPage] = useState(1);
-  const [sortBy, setSortBy] = useState("popularity");
+  const location = useLocation();
 
-  const membersPerPage = 10;
+  const params = new URLSearchParams(location.search);
 
-  const sortedMembers = [...members].sort((a, b) => {
-    switch (sortBy) {
-      case "reviews":
-        return b.reviews - a.reviews;
-
-      case "games":
-        return b.gamesPlayed - a.gamesPlayed;
-
-      case "likes":
-        return b.likes - a.likes;
-
-      default:
-        return (b.likes + b.reviews) - (a.likes + a.reviews);
-    }
-  });
-
-  const totalPages = Math.ceil(
-    sortedMembers.length / membersPerPage
+  return (
+    <MembersListContent
+      key={location.key}
+      initialSearch={params.get("q") ?? ""}
+    />
   );
+}
 
-  const paginatedMembers = sortedMembers.slice(
-    (page - 1) * membersPerPage,
-    page * membersPerPage
-  );
+function MembersListContent({ initialSearch }) {
+  const [search, setSearch] = useState(initialSearch);
+
+  const [sortBy, setSortBy] = useState("!follower_count");
+
+  const debouncedSearch = useDebounce(search);
+  const normalizedSearch = debouncedSearch.trim();
 
   return (
     <div className="min-h-screen bg-linear-to-b from-cinza to-black pt-28 px-4 md:px-10 lg:px-20 pb-12">
       <div className="grid lg:grid-cols-[1fr_320px] gap-12">
-        <MainContent
-          paginatedMembers={paginatedMembers}
-          page={page}
-          totalPages={totalPages}
-          setPage={setPage}
-          sortBy={sortBy}
-          setSortBy={setSortBy}
-        />
+        <section>
+          <MemberFilters
+            search={search}
+            setSearch={setSearch}
+            sortBy={sortBy}
+            setSortBy={setSortBy}
+          />
+
+          <MainContent
+            key={`${normalizedSearch}-${sortBy}`}
+            search={normalizedSearch}
+            sortBy={sortBy}
+          />
+        </section>
 
         <SidebarPopularMembers />
       </div>
@@ -54,174 +53,303 @@ export default function MembersListPage() {
   );
 }
 
-function MainContent({
-  paginatedMembers,
-  page,
-  totalPages,
-  setPage,
-  sortBy,
-  setSortBy,
-}) {
+function MemberFilters({ search, setSearch, sortBy, setSortBy }) {
   return (
-    <section>
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-zinc-700 pb-3 mb-3">
-        <h2 className="text-white tracking-wider text-m">
-          Todos os membros
-        </h2>
+    <div className="mb-5">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-zinc-700 pb-3 mb-4">
+        <h2 className="text-white tracking-wider">Todos os membros</h2>
 
         <div className="relative w-full md:w-auto">
           <select
             value={sortBy}
-            onChange={(e) => {
-              setSortBy(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label="Ordenar membros"
             className="
-        w-full md:w-auto
-        appearance-none
-        bg-zinc-900
-        text-white
-        px-3 py-2
-        pr-10
-        rounded-md
-        border border-zinc-700
-        outline-none
-      "
+              w-full md:w-auto
+              appearance-none
+              bg-zinc-900
+              text-white
+              px-3 py-2 pr-10
+              rounded-md
+              border border-zinc-700
+              outline-none
+              focus:border-roxo
+            "
           >
-            <option value="popularity">Popularidade</option>
-            <option value="reviews">Reviews</option>
-            <option value="games">Jogos</option>
-            <option value="likes">Likes</option>
+            <option value="!follower_count">Popularidade</option>
+
+            <option value="!review_count">Mais reviews</option>
+
+            <option value="!list_count">Mais listas</option>
+
+            <option value="username">Nome (A - Z)</option>
+
+            <option value="!username">Nome (Z - A)</option>
           </select>
 
           <ChevronDown
             size={22}
-            className="
-        absolute
-        right-3
-        top-1/2
-        -translate-y-1/2
-        text-roxo
-        pointer-events-none
-      "
+            className="absolute right-3 top-1/2
+                       -translate-y-1/2 text-roxo
+                       pointer-events-none"
           />
         </div>
       </div>
 
-      <div className="flex flex-col">
-        <div className="hidden md:flex items-center justify-between px-2 text-zinc-500 text-xs uppercase tracking-wider border-b border-zinc-700">
+      <div
+        className="
+        flex items-center gap-3
+        bg-zinc-900
+        border border-zinc-700
+        rounded-lg px-3 py-2
+        focus-within:border-roxo
+      "
+      >
+        <Search size={20} className="text-zinc-400" />
 
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar membros por username..."
+          aria-label="Buscar membros"
+          className="w-full bg-transparent text-white outline-none"
+        />
+      </div>
+    </div>
+  );
+}
+
+function MainContent({ search, sortBy }) {
+  const [page, setPage] = useState(1);
+
+  const membersPerPage = 10;
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetching,
+  } = useGetUsers({
+    pageSize: membersPerPage,
+    search: search || null,
+    order: sortBy,
+  });
+
+  const pages = data?.pages ?? [];
+
+  const total = pages[0]?.total ?? 0;
+
+  const totalPages = Math.ceil(total / membersPerPage);
+
+  const currentPage = Math.min(page, Math.max(1, pages.length));
+
+  const paginatedMembers = pages[currentPage - 1]?.content ?? [];
+
+  const canGoNext = currentPage < pages.length || hasNextPage;
+
+  function handlePreviousPage() {
+    setPage(Math.max(1, currentPage - 1));
+  }
+
+  async function handleNextPage() {
+    if (currentPage < pages.length) {
+      setPage(currentPage + 1);
+      return;
+    }
+
+    if (hasNextPage && !isFetching) {
+      const result = await fetchNextPage();
+
+      if (result.isSuccess && result.data?.pages.length > currentPage) {
+        setPage(currentPage + 1);
+      }
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <p className="text-zinc-400 text-center py-10">Carregando membros...</p>
+    );
+  }
+
+  if (isError && !data) {
+    return (
+      <p className="text-red-400 text-center py-10">{getErrorMessage(error)}</p>
+    );
+  }
+
+  return (
+    <>
+      <p className="text-zinc-400 text-sm mb-4">{total} membros encontrados</p>
+
+      <div className="flex flex-col">
+        {/* Cabeçalho da lista */}
+        <div
+          className="
+          hidden md:flex
+          items-center justify-between
+          px-2 pb-3
+          text-zinc-500 text-xs uppercase
+          tracking-wider border-b border-zinc-700
+        "
+        >
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10" />
+            <div className="w-12" />
             <span>Nome</span>
           </div>
 
-          <div className="flex gap-4 md:gap-0 text-zinc-500 text-xs">
-            <div className="w-24 flex items-center gap-2">
-              Jogos
-            </div>
+          <div className="flex text-zinc-500 text-xs">
+            <div className="w-24">Reviews</div>
 
-            <div className="w-24 flex items-center gap-2">
-              Reviews
-            </div>
+            <div className="w-24">Listas</div>
 
-            <div className="w-24 flex items-center gap-2">
-              Likes
-            </div>
+            <div className="w-24">Seguidores</div>
           </div>
         </div>
-        {paginatedMembers.map((player) => (
-          <MemberCard
-            key={player.id}
-            player={player}
-          />
-        ))}
+
+        {/* Lista de membros */}
+        {paginatedMembers.length === 0 ? (
+          <p className="text-zinc-400 text-center py-12">
+            Nenhum membro encontrado.
+          </p>
+        ) : (
+          paginatedMembers.map((player) => (
+            <MemberCard key={player.user_id} user={player} />
+          ))
+        )}
       </div>
 
-      <div className="flex items-center justify-between mt-8 mb-8">
-        <button
-          disabled={page === 1}
-          onClick={() => setPage(page - 1)}
-          className="
-            px-4 py-2
-            bg-zinc-800
-            text-white
-            rounded-md
-            disabled:opacity-50
-            disabled:cursor-not-allowed
-            hover:bg-zinc-700
-            transition-colors
-            cursor-pointer
-          "
-        >
-          Anterior
-        </button>
+      {/* Erros durante a paginação */}
+      {isError && data && (
+        <p className="text-red-400 text-sm mt-4">{getErrorMessage(error)}</p>
+      )}
 
-        <span className="text-zinc-400 text-sm">
-          Página {page} de {totalPages}
-        </span>
+      {/* Paginação */}
+      {totalPages > 0 && (
+        <div className="flex items-center justify-between mt-8 mb-8">
+          <button
+            type="button"
+            disabled={currentPage === 1 || isFetchingNextPage}
+            onClick={handlePreviousPage}
+            className="
+              px-4 py-2
+              bg-zinc-800
+              text-white
+              rounded-md
+              disabled:opacity-50
+              disabled:cursor-not-allowed
+              hover:bg-zinc-700
+              transition-colors
+              cursor-pointer
+            "
+          >
+            Anterior
+          </button>
 
-        <button
-          disabled={page === totalPages}
-          onClick={() => setPage(page + 1)}
-          className="
-            px-4 py-2
-            bg-zinc-800
-            text-white
-            rounded-md
-            disabled:opacity-50
-            disabled:cursor-not-allowed
-            hover:bg-zinc-700
-            transition-colors
-            cursor-pointer
+          <span className="text-zinc-400 text-sm">
+            Página {currentPage} de {totalPages}
+          </span>
 
-          "
-        >
-          Próxima
-        </button>
-      </div>
-    </section>
+          <button
+            type="button"
+            disabled={!canGoNext || isFetching}
+            onClick={handleNextPage}
+            className="
+              px-4 py-2
+              bg-zinc-800
+              text-white
+              rounded-md
+              disabled:opacity-50
+              disabled:cursor-not-allowed
+              hover:bg-zinc-700
+              transition-colors
+              cursor-pointer
+            "
+          >
+            {isFetchingNextPage ? "Carregando..." : "Próxima"}
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
 function SidebarPopularMembers() {
+  const { data, isLoading, isError, error } = useGetUsers({
+    pageSize: 6,
+    order: "!follower_count",
+  });
+
+  const popularMembers = data?.pages[0]?.content ?? [];
+
   return (
     <aside className="h-fit">
       <div className="border-b border-zinc-700 pb-3 mb-5">
-        <h3 className="text-white tracking-wider text-m">
-          Membros populares da semana
-        </h3>
+        <h3 className="text-white tracking-wider">Membros populares</h3>
       </div>
 
-      <div className="space-y-4">
-        {popularMembers.map((member) => (
-          <div
-            key={member.id}
-            className="
-              flex items-center gap-3
-              pb-4
-              border-b border-zinc-800
-            "
-          >
-            <img
-              src={member.profilePicture}
-              alt={member.name}
-              className="w-12 h-12 rounded-full object-cover"
-            />
+      {isLoading ? (
+        <p className="text-zinc-400 text-sm">Carregando membros...</p>
+      ) : isError ? (
+        <p className="text-red-400 text-sm">{getErrorMessage(error)}</p>
+      ) : popularMembers.length === 0 ? (
+        <p className="text-zinc-400 text-sm">Nenhum membro encontrado.</p>
+      ) : (
+        <div className="space-y-4">
+          {popularMembers.map((member) => (
+            <Link
+              key={member.user_id}
+              to={`/profile/${member.user_id}`}
+              className="
+                group flex items-center gap-3
+                pb-4 border-b border-zinc-800
+              "
+            >
+              <div
+                className="
+                w-12 h-12 shrink-0 rounded-full
+                overflow-hidden bg-white/10
+                flex items-center justify-center
+                group-hover:ring-2 group-hover:ring-roxo
+                transition-all
+              "
+              >
+                {member.pfp ? (
+                  <img
+                    src={member.pfp}
+                    alt={member.username}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User size={24} className="text-zinc-400" />
+                )}
+              </div>
 
-            <div>
-              <h4 className="text-white font-medium">
-                {member.name}
-              </h4>
+              <div className="min-w-0">
+                <h4
+                  className="
+                  text-white font-medium truncate
+                  group-hover:text-roxo transition-colors
+                "
+                >
+                  {member.username}
+                </h4>
 
-              <p className="text-zinc-400 text-sm">
-                {formatNumber(member.gamesPlayed)} jogos •{" "}
-                {formatNumber(member.reviews)} reviews
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
+                <p className="text-zinc-400 text-sm">
+                  {formatNumber(member.followers)} seguidores
+                  {" • "}
+                  {formatNumber(member.reviews)} reviews
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </aside>
   );
 }

@@ -1,33 +1,108 @@
-import { useState } from "react";
-import api from "../api/axios";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useMe } from "./useAuth";
+import {
+  createReview,
+  deleteReview,
+  editReview,
+  findUserGameReview,
+  searchReviews,
+  getReview,
+  getUserReviews,
+  hasLikedReview,
+  setReviewLike,
+} from "../services/reviewService";
 
-export function useReviews() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+export function useReview(reviewId, enabled = true) {
+  const { data: me } = useMe();
+  return useQuery({
+    queryKey: ["reviews", "detail", reviewId, me?.user_id],
+    queryFn: () => getReview(reviewId),
+    enabled: !!reviewId && enabled,
+    retry: false,
+  });
+}
 
-  const createReview = async ({ game, rating_num, rating_text, is_private, time_played, liked, completed }) => {
-    setLoading(true);
-    try {
-      await api.post("/review/", { game, rating_num, rating_text, is_private, time_played, liked, completed });
-    } catch (err) {
-      setError(err.response?.data?.detail);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
+export function useUserReviews(userId) {
+  const { data: me } = useMe();
+  return useInfiniteQuery({
+    queryKey: ["reviews", "user", userId, me?.user_id],
+    queryFn: ({ pageParam }) => getUserReviews(userId, { nextUrl: pageParam }),
+    initialPageParam: null,
+    getNextPageParam: (page) => page.next_url ?? undefined,
+    enabled: !!userId,
+    retry: false,
+  });
+}
 
-  const deleteReview = async (gameId) => {
-    await api.delete(`/review/${gameId}`);
-  };
+export function useUserGameReview(game) {
+  const { data: me } = useMe();
+  return useQuery({
+    queryKey: ["reviews", "game", game?.id, me?.user_id],
+    queryFn: () => findUserGameReview(me.user_id, game),
+    enabled: !!me && !!game,
+    retry: false,
+  });
+}
 
-  const likeReview = async (username, gameId) => {
-    await api.post(`/review/like/${username}/${gameId}`);
-  };
+export function useReviewLike(reviewId, enabled = true) {
+  const { data: me } = useMe();
+  return useQuery({
+    queryKey: ["reviews", "like", reviewId, me?.user_id],
+    queryFn: () => hasLikedReview(reviewId, me),
+    enabled: !!me && !!reviewId && enabled,
+    retry: false,
+  });
+}
 
-  const unlikeReview = async (username, gameId) => {
-    await api.post(`/review/unlike/${username}/${gameId}`);
-  };
+function useReviewMutation(mutationFn) {
+  const keys = [
+    "reviews",
+    "games",
+    "game",
+    "user",
+    "users",
+    "suggestions",
+    "list",
+    "listGames",
+    "createdLists",
+    "savedLists",
+    "searchLists",
+  ];
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () =>
+      Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+  });
+}
 
-  return { createReview, deleteReview, likeReview, unlikeReview, loading, error };
+export function useCreateReview() {
+  return useReviewMutation(createReview);
+}
+export function useEditReview() {
+  return useReviewMutation(editReview);
+}
+export function useDeleteReview() {
+  return useReviewMutation(deleteReview);
+}
+export function useSetReviewLike() {
+  return useReviewMutation(setReviewLike);
+}
+
+export function useSearchReviews(filters = {}, enabled = true, gameId = null) {
+  const { data: me, isLoading } = useMe();
+  return useInfiniteQuery({
+    queryKey: ["reviews", "search", gameId, me?.user_id ?? null, filters],
+    queryFn: ({ pageParam, signal }) => searchReviews({ ...filters, gameId, nextUrl: pageParam, signal }),
+    initialPageParam: null,
+    getNextPageParam: (page) => page.next_url ?? undefined,
+    enabled: enabled && !isLoading,
+    retry: false,
+    staleTime: 30_000,
+  });
 }

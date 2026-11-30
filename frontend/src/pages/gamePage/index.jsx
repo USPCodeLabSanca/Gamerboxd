@@ -1,184 +1,116 @@
-import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useState } from "react";
+import {
+  Link,
+  useParams,
+  useSearchParams,
+  useNavigate,
+} from "react-router-dom";
 
 import Card from "../../components/gameCard";
 import Review from "../../components/gameReview";
-import List from "../../components/List";
+import list from "../../assets/icons/lista.svg";
 import ReviewModal from "../../components/ReviewModal";
 
-import gtaImg from "../../assets/imgs/gta.png";
-import gowImg from "../../assets/imgs/ragnarok.png";
-import silksongImg from "../../assets/imgs/silksong.png";
-import rdr2Img from "../../assets/imgs/rdr2.jpg";
-import cyberpunkImg from "../../assets/imgs/cyberpunk2077.png";
-import clairImg from "../../assets/imgs/clair-obscure.png";
+import { useMe } from "../../hooks/useAuth";
+import {
+  useUserGameReview,
+  useReview,
+  useEditReview,
+  useSearchReviews,
+} from "../../hooks/useReviews";
+import { getErrorMessage } from "../../api/errors";
 
-import list from "../../assets/icons/lista.svg";
+import { useGame } from "../../hooks/useGames";
+import { toCardGame } from "../../services/gameService";
 
-const mockGames = [
-  {
-    id: 1,
-    title: "GTA VI",
-    url: gtaImg,
-    jogou: true,
-    liked: true,
-    nota: 5,
-    complete: true,
-    avgNota: 4.7,
-    totalLikes: 4821,
-    totalReviews: 312,
-    genre: "Ação / Mundo Aberto",
-    year: 2025,
-  },
-  {
-    id: 2,
-    title: "God of War",
-    url: gowImg,
-    jogou: true,
-    liked: true,
-    nota: 5,
-    complete: true,
-    avgNota: 4.9,
-    totalLikes: 6103,
-    totalReviews: 540,
-    genre: "Ação / Aventura",
-    year: 2022,
-  },
-  {
-    id: 3,
-    title: "God of War II",
-    url: rdr2Img,
-    jogou: true,
-    liked: true,
-    nota: 5,
-    complete: true,
-    avgNota: 4.8,
-    totalLikes: 5200,
-    totalReviews: 480,
-    genre: "Ação / Aventura",
-    year: 2023,
-  },
-  {
-    id: 4,
-    title: "Silksong",
-    url: silksongImg,
-    jogou: true,
-    liked: true,
-    nota: 4.5,
-    complete: true,
-    avgNota: 4.5,
-    totalLikes: 3900,
-    totalReviews: 290,
-    genre: "Metroidvania",
-    year: 2024,
-  },
-  {
-    id: 5,
-    title: "Expedition 33",
-    url: clairImg,
-    jogou: true,
-    liked: true,
-    nota: 4.5,
-    complete: true,
-    avgNota: 4.6,
-    totalLikes: 2800,
-    totalReviews: 210,
-    genre: "RPG / Aventura",
-    year: 2025,
-  },
-  {
-    id: 6,
-    title: "Cyberpunk 2077",
-    url: cyberpunkImg,
-    jogou: true,
-    liked: true,
-    nota: 3.5,
-    complete: false,
-    avgNota: 4.1,
-    totalLikes: 7200,
-    totalReviews: 890,
-    genre: "RPG / Mundo Aberto",
-    year: 2020,
-  },
-];
+import ListCard from "../../components/ListCard";
+import GameListsModal from "../../components/GameListsModal";
 
-// Reviews mockados separados do jogo — futuramente virão de GET /games/:id/reviews
-const mockReviews = [
-  {
-    id: 1,
-    gameId: 1,
-    complete: false,
-    content:
-      "Esse jogo é incrível! A história é envolvente e os gráficos são de tirar o fôlego. Recomendo para todos os fãs de jogos de ação.",
-    author: { username: "Gamer123", avatar: "https://i.pravatar.cc/150?img=1" },
-  },
-  {
-    id: 2,
-    gameId: 1,
-    complete: false,
-    content:
-      "Melhor jogo da geração, sem dúvida. O mapa é enorme e cada detalhe foi cuidado com carinho.",
-    author: {
-      username: "Player456",
-      avatar: "https://i.pravatar.cc/150?img=2",
-    },
-  },
-  {
-    id: 3,
-    gameId: 1,
-    complete: true,
-    content:
-      "Divertido, mas esperava mais em termos de inovação. Vale muito a pena mesmo assim.",
-    author: {
-      username: "GameLover789",
-      avatar: "https://i.pravatar.cc/150?img=3",
-    },
-  },
-];
+import {
+  useGetCreatedLists,
+  useGameListMemberships,
+  useSearchLists,
+} from "../../hooks/useLists";
 
+const compact = new Intl.NumberFormat("pt-BR", { notation: "compact" });
+const fmt = (n) => compact.format(n ?? 0);
 
-const mockLists = [
-  {
-    id: 1,
-    name: "Melhores jogos de 2025",
-    author: "gamer123",
-    games: [mockGames[0], mockGames[1], mockGames[4]],
-  },
-  {
-    id: 2,
-    name: "Jogos que me fizeram chorar",
-    author: "player456",
-    games: [mockGames[1], mockGames[3], mockGames[2]],
-  },
-  {
-    id: 3,
-    name: "Open worlds imperdíveis",
-    author: "gamelover789",
-    games: [mockGames[0], mockGames[5], mockGames[2]],
-  },
-];
-
-// Adicione no topo do GamePage
 export default function GamePage() {
   const { id } = useParams();
-  const [game, setGame] = useState(null);
-  const [reviews, setReviews] = useState([]);
-  const [modalOpen, setModalOpen] = useState(false);       // <- novo
-  const [wishlist, setWishlist] = useState(false);         // <- novo
-  const [completo, setCompleto] = useState(false);         // <- novo
+  const { data, isLoading, isError } = useGame(id);
+  const game = data ? toCardGame(data) : null;
 
-  useEffect(() => {
-    const foundGame = mockGames.find((g) => g.id === Number(id));
-    setGame(foundGame);
-    const foundReviews = mockReviews.filter((r) => r.gameId === Number(id));
-    setReviews(foundReviews);
-  }, [id]);
+  const { data: me, isPending: authPending } = useMe();
+  const own = useUserGameReview(game);
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get("review");
+  const selected = useReview(selectedId);
+  const ownReview = own.isSuccess
+    ? own.data
+    : selected.data?.reviewer.user_id === me?.user_id &&
+        selected.data?.game.game_id === Number(id)
+      ? selected.data
+      : own.data;
+  const [startCompleted, setStartCompleted] = useState(undefined);
+  const [modalOpen, setModalOpen] = useState(false);
 
-  if (!game) return (
-    <div className="bg-linear-to-b from-cinza to-black min-h-screen flex items-center justify-center">
-      <p className="text-white text-4xl">Carregando...</p>
-    </div>
-  );
+  const navigate = useNavigate();
+  const [listModalGameId, setListModalGameId] = useState(null);
+
+  const editReview = useEditReview();
+
+  const completePending = editReview.isPending;
+  const completeError = editReview.error;
+
+  function handleComplete() {
+    if (authPending || completePending || !game) return;
+
+    if (!me) {
+      navigate("/login");
+      return;
+    }
+
+    if (!own.isSuccess || own.isFetching) return;
+
+    const review = own.data;
+
+    editReview.reset();
+
+    // Não possui review: abre o modal.
+    if (!review) {
+      setStartCompleted(true);
+      setModalOpen(true);
+      return;
+    }
+
+    // Já possui review: altera o status de completado.
+    editReview.mutate({
+      reviewId: review.review_id,
+
+      review: {
+        rating_num: review.rating_num,
+        rating_text: review.rating_text,
+        liked: review.liked,
+        privacy: review.privacy,
+        time_played: review.time_played,
+        completed: !review.completed,
+      },
+    });
+  }
+
+  if (isLoading)
+    return (
+      <div className="bg-linear-to-b from-cinza to-black min-h-screen flex items-center justify-center">
+        <p className="text-white text-4xl">Carregando...</p>
+      </div>
+    );
+
+  if (isError || !game)
+    return (
+      <div className="bg-linear-to-b from-cinza to-black min-h-screen flex items-center justify-center">
+        <p className="text-white text-4xl">Jogo não encontrado</p>
+      </div>
+    );
 
   return (
     <>
@@ -186,190 +118,375 @@ export default function GamePage() {
         game={game}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSubmit={(data) => console.log("Review enviada:", data)}
+        review={ownReview}
+        completed={startCompleted}
+        onSaved={(reviewId) => setParams({ review: reviewId })}
       />
-      <div className="min-h-screen bg-linear-to-b from-cinza to-black pt-28 pl-20 pr-20 pb-5 grid grid-cols-6 grid-rows-2 gap-x-20">
-        <GameHero
-          game={game}
-          onAvaliar={() => setModalOpen(true)}
-          wishlist={wishlist}
-          onWishlist={() => setWishlist(w => !w)}
-          completo={completo}
-          onCompleto={() => setCompleto(c => !c)}
-        />
-        <Details game={game} />
-        <PopularReviews />
-        <GameLists game={game} />
+      <div className="relative min-h-screen overflow-x-hidden bg-linear-to-b from-cinza to-black">
+        <Backdrop src={game.url} />
+        <div className="relative z-10 mx-auto max-w-7xl px-6 lg:px-20 pt-36 pb-16">
+          <GameHero
+            game={{
+              ...game,
+              jogou: !!ownReview,
+              liked: ownReview?.liked ?? false,
+              complete: ownReview?.completed ?? false,
+              nota: ownReview?.rating_num ?? null,
+            }}
+            onAvaliar={() => {
+              setStartCompleted(undefined);
+              setModalOpen(true);
+            }}
+            canReview={
+              !!me && own.isSuccess && !own.isFetching && !completePending
+            }
+            hasReview={!!ownReview}
+            completo={ownReview?.completed ?? false}
+            onCompleto={handleComplete}
+            completePending={completePending}
+            canComplete={
+              !authPending &&
+              (!me || (own.isSuccess && !own.isFetching)) &&
+              !completePending
+            }
+            onAddToList={() => {
+              if (authPending) return;
+
+              if (!me) {
+                navigate("/login");
+                return;
+              }
+
+              setListModalGameId(game.id);
+            }}
+          />
+
+          {completeError && (
+            <p role="alert" className="text-sm text-red-400 mt-4">
+              {getErrorMessage(completeError)}
+            </p>
+          )}
+          <div className="mt-20 grid grid-cols-1 gap-12 lg:grid-cols-3">
+            <div className="mb-10 min-w-0 lg:col-span-2 text-white flex flex-col gap-4">
+              <h2 className="border-b border-white py-2">
+                {selectedId ? "Review selecionada" : "Sua review"}
+              </h2>
+              {own.error && (
+                <p role="alert">
+                  Não foi possível consultar suas reviews.{" "}
+                  {getErrorMessage(own.error)}
+                </p>
+              )}
+              {selected.error && (
+                <p role="alert">{getErrorMessage(selected.error)}</p>
+              )}
+              {!me && <Link to="/login">Entre para avaliar este jogo.</Link>}
+              {(selected.isLoading || own.isLoading) && (
+                <p>Carregando review...</p>
+              )}
+              {selectedId &&
+                selected.data?.game.game_id !== undefined &&
+                selected.data.game.game_id !== Number(id) && (
+                  <p>Esta review pertence a outro jogo.</p>
+                )}
+              {selected.data?.game.game_id === Number(id) ? (
+                <Review
+                  review={selected.data}
+                  onDeleted={() => setParams({})}
+                />
+              ) : (
+                !selectedId && own.data && <Review review={own.data} />
+              )}
+              {me && own.data === null && !selectedId && (
+                <p>Você ainda não avaliou este jogo.</p>
+              )}
+              <GameCommunityReviews gameId={game.id} />
+            </div>
+            <GameLists
+              key={`${me?.user_id}-${game.id}`}
+              game={game}
+              modalOpen={listModalGameId === game.id}
+              onCloseModal={() => setListModalGameId(null)}
+            />
+          </div>
+        </div>
       </div>
     </>
   );
 }
 
-function GameHero({ game, onAvaliar, wishlist, onWishlist, completo, onCompleto }) {
-  return (
-    <div className="flex flex-row items-center self-center gap-4 h-[50%] relative col-span-4 row-span-1">
-      <div className="w-[30%]">
-        <Card game={game} status={true} />
-      </div>
-      <div className="flex flex-col gap-4">
-        <h1 className="text-white text-5xl font-bold">{game.title}</h1>
-        <div className="flex flex-row gap-4 text-white">
-          <p>Ano</p>
-          <p>Empresa</p>
-        </div>
-        <p className="text-white">Sinopse</p>
-        <div className="flex flex-row items-center justify-center gap-4 text-white font-semibold absolute bottom-0">
+function Backdrop({ src }) {
+  if (!src) return null;
 
+  const fade = "linear-gradient(to bottom, black 30%, transparent)";
+
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 h-136 overflow-hidden"
+      style={{ maskImage: fade, WebkitMaskImage: fade }}
+    >
+      <img
+        src={src}
+        alt=""
+        className="h-full w-full scale-100 object-cover object-[center_25%] opacity-40 blur-xs saturate-150"
+      />
+    </div>
+  );
+}
+
+function GameHero({
+  game,
+  onAvaliar,
+  canReview,
+  hasReview,
+  completo,
+  onCompleto,
+  onAddToList,
+  completePending,
+  canComplete,
+}) {
+  const [hovered, setHovered] = useState(null);
+
+  const hoverProps = (name) => ({
+    onMouseEnter: () => setHovered(name),
+    onMouseLeave: () => setHovered(null),
+    onFocus: () => setHovered(name),
+    onBlur: () => setHovered(null),
+  });
+
+  const fx = (name) => (hovered === name ? "scale-105" : "");
+
+  return (
+    <div className="flex flex-col items-center gap-10 md:flex-row md:items-start">
+      <div className="w-60 shrink-0">
+        <Card game={game} status={hasReview} />
+        <div className="mt-3 flex justify-center gap-5 text-xs text-white/70">
+          <Counter
+            icon={<IconCheck />}
+            value={game.totalCompleted}
+            label="completaram"
+          />
+          <Counter
+            icon={<IconMessage />}
+            value={game.totalReviews}
+            label="avaliações"
+          />
+          <Counter
+            icon={<IconHeart />}
+            value={game.totalLikes}
+            label="curtidas"
+          />
+        </div>
+      </div>
+
+      <div className="flex w-full flex-1 flex-col gap-6 md:pt-24">
+        <h1 className="text-3xl font-bold leading-tight text-white md:text-4xl">
+          {game.title}
+          {game.year && (
+            <span className="ml-3 text-xl font-normal text-white/60">
+              {game.year}
+            </span>
+          )}
+        </h1>
+        <RatingBox game={game} onAvaliar={onAvaliar} canReview={canReview} />
+      </div>
+
+      <div className="flex w-full flex-col gap-2 text-sm font-semibold text-white md:w-72 md:shrink-0 md:pt-24">
+        <button
+          disabled={!canReview}
+          onClick={onAvaliar}
+          {...hoverProps("avalie")}
+          className={`h-11 w-full cursor-pointer rounded-sm bg-roxo/80 shadow-md transition-all duration-200 hover:bg-roxo ${fx("avalie")}`}
+        >
+          {hasReview ? "EDITAR REVIEW" : "AVALIE"}
+        </button>
+
+        <button
+          type="button"
+          disabled={!canComplete || completePending}
+          onClick={onCompleto}
+          aria-pressed={completo}
+          {...hoverProps("completei")}
+          className={`
+        group relative flex h-11 w-full
+        cursor-pointer items-center justify-center
+        overflow-hidden rounded-sm shadow-md
+        transition-all duration-200
+        disabled:opacity-50
+        disabled:cursor-not-allowed
+
+        ${completo ? "bg-amarelo font-bold" : "bg-amarelo/90"}
+
+        ${fx("completei")}
+    `}
+        >
+          {!completo && !completePending && (
+            <span
+              className="
+            absolute inset-0 block h-full w-full
+            -translate-x-full -skew-x-12
+            bg-linear-to-r from-transparent
+            via-white/80 to-transparent
+            transition-transform duration-1000
+            ease-out group-hover:translate-x-full
+        "
+            />
+          )}
+
+          <span className="relative z-10">
+            {completePending
+              ? "SALVANDO..."
+              : completo
+                ? "✓ COMPLETEI"
+                : "COMPLETEI"}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={onAddToList}
+          {...hoverProps("lista")}
+          className={`
+        flex h-11 w-full cursor-pointer
+        items-center justify-center gap-2
+        rounded-sm bg-verde/90 shadow-md
+        transition-all duration-200
+        hover:bg-verde
+        ${fx("lista")}
+    `}
+        >
+          <img src={list} alt="" className="h-5" />
+          ADICIONAR À LISTA
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RatingBox({ game, onAvaliar, canReview }) {
+  const hasRating =
+    typeof game.avgNota === "number" && Number.isFinite(game.avgNota);
+
+  return (
+    <div className="w-full max-w-md">
+      <p className="border-b border-white/30 pb-1 text-sm text-white/60">
+        Avaliação média
+      </p>
+
+      {hasRating ? (
+        <div className="mt-3 flex items-center justify-between">
+          <Stars value={game.avgNota} className="text-3xl" />
+          <span className="text-4xl font-semibold text-white">
+            {game.avgNota.toFixed(1)}
+          </span>
+        </div>
+      ) : (
+        <p className="mt-3 text-white/70">
+          Ninguém avaliou ainda.{" "}
           <button
+            disabled={!canReview}
             onClick={onAvaliar}
-            className="w-40 h-10 py-2 bg-roxo/80 hover:bg-roxo rounded-sm shadow-md cursor-pointer transition-colors"
+            className="cursor-pointer text-turquesa hover:underline"
           >
-            AVALIE
+            Seja o primeiro a avaliar
           </button>
-
-          <button
-            onClick={onWishlist}
-            className={`w-40 h-10 py-2 rounded-sm shadow-md cursor-pointer transition-colors ${wishlist ? "bg-turquesa text-white font-bold" : "bg-turquesa/80 hover:bg-turquesa"
-              }`}
-          >
-            {wishlist ? "✓ NA WISHLIST" : "QUERO JOGAR"}
-          </button>
-
-          <button
-            onClick={onCompleto}
-            className={`w-40 h-10 flex items-center justify-center group relative overflow-hidden rounded-sm shadow-md cursor-pointer transition-colors ${completo ? "bg-amarelo text-white font-bold" : "bg-amarelo/90"
-              }`}
-          >
-            {!completo && (
-              <span className="absolute inset-0 block w-full h-full bg-linear-to-r from-transparent via-white/80 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out -skew-x-12" />
-            )}
-            <span className="relative z-10">{completo ? "✓ COMPLETEI" : "COMPLETEI"}</span>
-          </button>
-
-          <button className="h-9 aspect-square bg-verde/90 rounded-sm shadow-md hover:cursor-pointer flex items-center justify-center">
-            <img src={list} alt="list icon" />
-          </button>
-
-        </div>
-      </div>
+        </p>
+      )}
     </div>
   );
 }
 
-function PopularReviews() {
-  const animatedLink =
-    "text-white text-sm hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
-
-  const reviews = [
-    {
-      id: 1,
-      complete: false,
-      content:
-        "Esse jogo é incrível! A história é envolvente e os gráficos são de tirar o fôlego. Recomendo para todos os fãs de jogos de ação.",
-      author: {
-        username: "Gamer123",
-        avatar: "https://i.pravatar.cc/150?img=1",
-      },
-    },
-    {
-      id: 2,
-      complete: false,
-      content:
-        "Não gostei muito desse jogo. Achei a jogabilidade confusa e a história fraca. Não recomendo.",
-      author: {
-        username: "Player456",
-        avatar: "https://i.pravatar.cc/150?img=2",
-      },
-    },
-    {
-      id: 3,
-      complete: true,
-      content:
-        "Esse jogo é mediano. Tem seus momentos bons, mas também tem muitos problemas técnicos. Vale a pena jogar se você for fã do gênero.",
-      author: {
-        username: "GameLover789",
-        avatar: "https://i.pravatar.cc/150?img=3",
-      },
-    },
-  ];
+function Stars({ value = 0, className = "" }) {
+  const pct = (Math.max(0, Math.min(5, value)) / 5) * 100;
 
   return (
-    <div className="mb-10 col-span-4">
-      <div className="mt-20 w-full border-b border-white flex flex-row items-center justify-between py-2">
-        <p className="text-white text-sm">Avaliações populares da semana</p>
-        <a className={animatedLink}>Mostrar mais</a>
-      </div>
-      <div className="flex flex-col gap-6 mt-4">
-        {reviews.map((review) => {
-          return (
-            <Review key={review.id} review={review} game={mockGames[0]} gameClassName="w-28" />
-          );
-        })}
-      </div>
-    </div>
+    <span
+      className={`relative inline-block whitespace-nowrap leading-none tracking-wider ${className}`}
+      role="img"
+      aria-label={`Nota ${value.toFixed(1)} de 5`}
+    >
+      <span className="text-white/20">★★★★★</span>
+      <span
+        className="absolute inset-0 overflow-hidden whitespace-nowrap text-amarelo"
+        style={{ width: `${pct}%` }}
+      >
+        ★★★★★
+      </span>
+    </span>
   );
 }
 
-function Details({game}) {
-  const [isSelected, setIsSelected] = useState(["Detalhes", "Plataformas", "Studio"].map((item) => item === "Detalhes"));
-
+function Counter({ icon, value, label }) {
   return (
-    <div className = "col-span-2 row-span-1 self-center">
-      <div className="flex flex-row gap-4 mb-4">
-        {["Detalhes", "Plataformas", "Studio"].map((item, index) => (
-          <button
-            key={index}
-            className={`text-sm font-semibold px-4 py-2 rounded-tl-lg rounded-tr-lg ${
-              isSelected[index] ? "bg-roxo text-white" : "bg-neutral-700 text-gray-400"
-            }`}
-            onClick={() => {
-              const newSelection = [false, false, false];
-              newSelection[index] = true;
-              setIsSelected(newSelection);
-            }}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-      <div className="bg-neutral-700 p-4 rounded-b-lg text-white">
-        {isSelected[0] && (
-          <div>
-            <p><strong>Gênero:</strong> {game.genre}</p>
-            <p><strong>Ano de lançamento:</strong> {game.year}</p>
-            <p><strong>Jogadores:</strong> 1</p>
-            <p><strong>Linguagens:</strong> Português, Inglês</p>
-          </div>
-        )}
-        {isSelected[1] && (
-          <div>
-            <p>Plataformas: PC, PS5, Xbox Series X</p>
-          </div>
-        )}
-        {isSelected[2] && (
-          <div>
-            <p>Studio: Rockstar Games</p>
-          </div>
-        )}
-      </div>  
-    </div>
-  )
-}
-
-function GameLists({ game }) {
-  const animatedLink =
-    "text-white text-sm hover:cursor-pointer relative inline-block z-10 overflow-hidden before:absolute before:inset-0 before:bg-roxo before:-z-10 before:scale-x-0 before:origin-left before:transition-transform before:duration-300 hover:before:scale-x-100 px-4 py-1 rounded-2xl";
-
-  return (
-    <div className="col-span-2 row-span-1 self-start">
-      <div className="mt-20 w-full border-b border-white flex flex-row items-center justify-between py-2">
-        <p className="text-white text-sm">Suas listas com esse jogo</p>
-        <a className={animatedLink}>Mostrar mais</a>
-      </div>
-      <div className="mt-4">
-        <List lists={mockLists} />
-      </div>
-    </div>
+    <span
+      className="flex items-center gap-1.5"
+      title={`${value ?? 0} ${label}`}
+    >
+      {icon}
+      {fmt(value)}
+    </span>
   );
 }
 
+const iconProps = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  className: "h-4 w-4",
+  "aria-hidden": true,
+};
+
+const IconCheck = () => (
+  <svg {...iconProps}>
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <path d="m9 11 3 3L22 4" />
+  </svg>
+);
+const IconMessage = () => (
+  <svg {...iconProps}>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
+);
+const IconHeart = () => (
+  <svg {...iconProps}>
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+);
+
+function GameCommunityReviews({ gameId }) {
+  const query = useSearchReviews({ pageSize: 5, order: "!like_count" }, true, gameId);
+  const reviews = query.data?.pages.flatMap(page => page.content) ?? [];
+  return <section className="flex flex-col gap-6 mt-10">
+    <h2 className="section-title border-b border-white/20 pb-3">Reviews da comunidade</h2>
+    {query.isLoading && <p>Carregando reviews...</p>}
+    {query.isError && <p role="alert">{getErrorMessage(query.error)}</p>}
+    {query.isSuccess && !reviews.length && <p className="text-zinc-400">Nenhuma review disponível.</p>}
+    {reviews.map(review => <Review key={review.review_id} review={review} />)}
+    {query.hasNextPage && <button type="button" className="btn-secondary" disabled={query.isFetching} onClick={() => query.fetchNextPage()}>Mais reviews</button>}
+  </section>;
+}
+
+function GameLists({ game, modalOpen, onCloseModal }) {
+  const { data: me } = useMe();
+  const community = useSearchLists({ pageSize: 5, order: "!save_count" }, true, game.id);
+  const matchingLists = community.data?.pages.flatMap(page => page.content) ?? [];
+  const query = useGetCreatedLists(modalOpen ? me?.user_id : undefined, { pageSize: 5, order: "!created_at" });
+  const lists = modalOpen && me ? query.data?.pages.flatMap(page => page.content) ?? [] : [];
+  const memberships = useGameListMemberships(lists, game);
+  const busy = query.isFetching || memberships.some(m => m.isPending || m.isFetching);
+  return <aside className="w-full min-w-0 flex flex-col gap-4 text-white">
+    <h2 className="text-base font-semibold border-b border-white/20 pb-2">Listas com esse jogo</h2>
+    {community.isLoading && <p className="text-sm text-zinc-400">Carregando listas...</p>}
+    {community.isError && <p role="alert" className="text-sm text-red-400">{getErrorMessage(community.error)}</p>}
+    {community.isSuccess && !matchingLists.length && <p className="text-sm text-zinc-400">Nenhuma lista disponível com este jogo.</p>}
+    {matchingLists.map(list => <ListCard key={list.list_id} list={list} compact loadPreview={false} />)}
+    {community.hasNextPage && <button type="button" className="btn-secondary" disabled={community.isFetching} onClick={() => community.fetchNextPage()}>Mais listas</button>}
+    <Link to="/lists" className="btn-secondary">Explorar listas</Link>
+    {modalOpen && me && <GameListsModal game={game} lists={lists} memberships={memberships}
+      onClose={onCloseModal} hasNextPage={query.hasNextPage} fetchNextPage={query.fetchNextPage}
+      isFetching={busy} isLoading={query.isLoading} error={query.error} />}
+  </aside>;
+}

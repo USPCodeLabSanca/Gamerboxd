@@ -1,66 +1,50 @@
 import { Link } from "react-router-dom";
-import { useAuth } from "../../hooks/useAuth";
+import { useLogin } from "../../hooks/useAuth";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getErrorMessage } from "../../api/errors";
 
 export default function Login() {
-  const { login } = useAuth();
+  const [emailOrUsername, setEmailOrUsername] = useState("");
+  const [password, setPassword] = useState("");
+
+  const login = useLogin();
   const navigate = useNavigate();
-  const [form, setForm] = useState({
-    username: "",
-    password: "",
-    rememberMe: false,
-  });
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(false);
 
-  function handleChange(e) {
-    const { name, value, type, checked } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-  };
-
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
-    try {
-      await login(form.username, form.password);
-      navigate("/games");
-    } catch (err) {
-      setError("Falha no login. Verifique se digitou corretamente o nome ou senha.");
-    } finally {
-      setLoading(false);
-    }
-  };
+    
+    login.mutate({emailOrUsername, password}, {
+      onSuccess: () => {
+        navigate("/feed", { replace: true });
+      }
+    })
 
+  }
 
   return (
-    // celular: flex-col (empilhado) e permite rolar se a tela for muito pequena.
-    // PC: flex-row (lado a lado), trava a altura e tira a rolagem.
     <div className="flex flex-col md:flex-row min-h-screen md:h-screen w-full md:overflow-hidden">
-      {/* imagem -> celular: largura total e altura fixa (250px). PC: 50% da largura e altura total */}
-      <div className="w-full h-62.5 md:h-full md:w-1/2 bg-black shrink-0 shadow-inner">
+      
+      {/* Imagem (Some no celular, aparece no PC) */}
+      <div className="hidden md:block md:h-full md:w-1/2 bg-black shrink-0 shadow-inner relative">
         <img
-          src="/gta-vi.jpg"
+          src={`${import.meta.env.BASE_URL}gta-vi.jpg`}
           alt="GTA VI"
           className="w-full h-full object-cover object-top block shadow-[inset_0_0_50px_rgba(0,0,0,0.5)]"
         />
-        <div className="absolute w-1/2 inset-0 shadow-[0_20px_20px_rgba(0,0,0,0.5)] pointer-events-none"></div>
-
+        <div className="absolute w-full inset-0 shadow-[0_20px_20px_rgba(0,0,0,0.5)] pointer-events-none"></div>
       </div>
 
-      {/* formulário -> celular: ocupa o resto do espaço. PC: 60% da largura */}
-      <div className="w-full md:w-1/2 grow bg-cinza flex flex-col justify-center items-center p-8 py-12 md:py-8">
+      {/* Formulário */}
+      <div className="w-full md:w-1/2 grow bg-cinza flex flex-col justify-center items-center p-8 py-12 md:py-8 overflow-x-hidden">
         <div className="w-full max-w-md">
-          <h1 className="text-6xl text-start mb-24 font-sans text-white">
+          {/* text-4xl no celular, text-6xl no PC. Margem menor no mobile */}
+          <h1 className="text-4xl md:text-6xl text-start mb-12 md:mb-24 font-sans text-white truncate">
             GAMERBOXD
           </h1>
 
-          <h2 className="text-roxo text-4xl text-start mb-1">Log In</h2>
-          <p className="text-sm text-white mb-5 mt-2">
+          <h2 className="text-roxo text-3xl md:text-4xl text-start mb-1">Log In</h2>
+          <p className="text-xs sm:text-sm text-white mb-5 mt-2">
             Não possui uma conta?{" "}
             <Link to="/register" className="text-roxo font-medium hover:underline">
               Cadastre-se aqui
@@ -68,14 +52,16 @@ export default function Login() {
           </p>
 
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <form 
+            onSubmit = {handleSubmit}
+            className="flex flex-col gap-5">
             <div>
               <input
-                name="username"
+                name="emailOrUsername"
                 type="text"
-                placeholder="Nome de usuário"
-                value={form.username}
-                onChange={handleChange}
+                placeholder="E-mail ou nome de usuário"
+                value={emailOrUsername}
+                onChange={(e) => setEmailOrUsername(e.target.value)}
                 required
                 className="w-full border-b border-gray-300 py-2 outline-none text-white placeholder-gray-400 bg-transparent focus:border-[#8b7df0] transition-colors"
               />
@@ -86,9 +72,9 @@ export default function Login() {
                 name="password"
                 type="password"
                 placeholder="Senha"
-                value={form.password}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 required
-                onChange={handleChange}
                 className="w-full border-b border-gray-300 py-2 outline-none text-white placeholder-gray-400 bg-transparent focus:border-[#8b7df0] transition-colors"
               />
             </div>
@@ -105,17 +91,27 @@ export default function Login() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={login.isPending}
               className="bg-roxo hover:bg-white hover:border hover:border-roxo hover:text-roxo hover:cursor-pointer text-white px-1 py-3 rounded-lg mt-4 mx-auto w-full sm:w-3/5 transition-colors"
             >
-              {loading ? "Entrando..." : "Login"}
+              {login.isPending ? "Carregando..." : "Entrar"}
             </button>
           </form>
 
-
+          {login.isError && errorCardMessage(getErrorMessage(login.error))}
 
         </div>
       </div>
+    </div>
+  );
+}
+
+function errorCardMessage(error) {
+
+  return (
+    <div className="bg-red-100/50 border border-red-300 text-white px-4 py-3 rounded relative mb-4 mt-30" role="alert">
+      <strong className="font-bold">Ops!</strong>
+      <span className="block sm:inline"> {error}</span>
     </div>
   );
 }

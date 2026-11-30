@@ -4,7 +4,7 @@ from ..game import DB_read_game_basic
 from ....models.schemas.review import ReviewNew, ReviewEdit, ReviewOutOverview, ReviewOutComplete
 from ....models.schemas.game import GameOverview
 from ....models.schemas.user import User
-from ....utils.utils import db_query, fix_date
+from ....utils.utils import db_query, fix_date, visible_reviews_condition
 from ....utils import pagination as pag
 
 @db_query
@@ -74,7 +74,7 @@ async def DB_read_review(conn, review_id: str):
     ''', review_id)
     
     rows = await conn.fetch('''
-        SELECT t.name
+        SELECT t.name AS tag_name
         FROM ReviewTags rt
         JOIN Tags t ON t.id = rt.tag
         WHERE rt.review = $1
@@ -152,8 +152,8 @@ async def DB_read_user_created_reviews(conn, user_id: str, clearence: int, page_
         # Pega uma página de reviews criadas
         where, order_by, cursor_cols, params = pag.build_where(clauses, page_query, False)
         rows = await conn.fetch(f'''
-            SELECT r.*, u.id AS user_id, u.pfp, u.username, g.id AS game_id, g.name, g.picture, g.year,
-            (SELECT COUNT(*) FROM ReviewLikes rl  WHERE rl.usr  = r.reviewer) AS like_count,
+            SELECT r.*, u.id AS user_id, u.pfp, u.username, g.id AS game_id, g.title, g.picture, g.year,
+            (SELECT COUNT(*) FROM ReviewLikes rl WHERE rl.review = r.id) AS like_count,
             {cursor_cols}
             FROM Reviews r
             JOIN Users u ON u.id = r.reviewer
@@ -175,7 +175,7 @@ async def DB_read_user_created_reviews(conn, user_id: str, clearence: int, page_
             privacy = r["privacy"],
             like_count = r["like_count"],
             game = GameOverview(game_id=r["game_id"], title=r["title"], picture=r["picture"], year=r["year"]),
-            created_at = r["created_at"]
+            created_at = fix_date(r["created_at"])
         ) for r in rows]
 
         return pag.PageResult(
@@ -199,3 +199,128 @@ async def DB_update_review(conn, review_id: str, review: ReviewEdit):
         WHERE id = $7
     ''', review.rating_num, review.rating_text, review.privacy, review.time_played, 
     review.liked, review.completed, review_id)
+
+
+@db_query
+async def DB_read_reviews(conn, user_id: str, page_query: pag.PageQuery):
+    """Busca uma página de reviews do Gamerboxd"""
+
+    async with conn.transaction():
+        
+        clauses = pag.PageClauses(
+            basic_conditions=[(visible_reviews_condition("$1"), user_id)],
+            table_alias="r",
+            col2="id",
+            search_col="g.title"
+        )
+
+        # Conta quantas reviews correspondem a busca
+        where, order_by, cursor_cols, params = pag.build_where(clauses, page_query, True)
+        total_created_reviews = await conn.fetchval(f'''
+            SELECT COUNT(*)
+            FROM Reviews r
+            JOIN Games g ON g.id = r.game
+            JOIN Users u ON u.id = r.reviewer
+            WHERE {where}
+        ''', *params)
+
+        # Pega uma página de reviews que atendem a busca
+        where, order_by, cursor_cols, params = pag.build_where(clauses, page_query, False)
+        rows = await conn.fetch(f'''
+            SELECT r.*, u.id AS user_id, u.pfp, u.username, g.id AS game_id, g.title, g.picture, g.year,
+            (SELECT COUNT(*) FROM ReviewLikes rl WHERE rl.review = r.id) AS like_count,
+            {cursor_cols}
+            FROM Reviews r
+            JOIN Users u ON u.id = r.reviewer
+            JOIN Games g ON g.id = r.game
+            WHERE {where}
+            ORDER BY {order_by}
+            LIMIT ${len(params)}
+        ''', *params)
+
+        has_more = len(rows) > page_query.page_size
+        rows = list(rows[:page_query.page_size])
+
+        created_reviews = [ReviewOutOverview(
+            review_id = r["id"],  
+            reviewer = User(user_id=r["user_id"], username=r["username"], pfp=r["pfp"]), 
+            rating_num = r["rating_num"],
+            rating_text = r["rating_text"],
+            liked = r["liked"],                     
+            privacy = r["privacy"],
+            like_count = r["like_count"],
+            game = GameOverview(game_id=r["game_id"], title=r["title"], picture=r["picture"], year=r["year"]),
+            created_at = fix_date(r["created_at"])
+        ) for r in rows]
+
+        return pag.PageResult(
+            total=total_created_reviews,
+            page_len=len(rows),
+            content=created_reviews,
+            current_url=page_query.cursor,
+            next_url=pag.encode_tuple_to_cursor((rows[-1]["main_col"], rows[-1]["other_col"])) if has_more else None
+        )
+
+
+@db_query
+async def DB_read_reviews_with_game(conn, user_id: str, game_id: int, page_query: pag.PageQuery):
+    """Busca uma página de reviews que são sobre o game especificado"""
+
+    async with conn.transaction():
+        
+        clauses = pag.PageClauses(
+            basic_conditions=[
+                (visible_reviews_condition("$1"), user_id),
+                ("r.game = $2", game_id)
+            ],
+            table_alias="r",
+            col2="id",
+            search_col="g.title"
+        )
+
+        # Conta quantas reviews contem o game e atendem a busca
+        where, order_by, cursor_cols, params = pag.build_where(clauses, page_query, True)
+        total_created_reviews = await conn.fetchval(f'''
+            SELECT COUNT(*)
+            FROM Reviews r
+            JOIN Games g ON g.id = r.game
+            JOIN Users u ON u.id = r.reviewer
+            WHERE {where}
+        ''', *params)
+
+        # Pega uma página de reviews que contem o game e atendem a busca
+        where, order_by, cursor_cols, params = pag.build_where(clauses, page_query, False)
+        rows = await conn.fetch(f'''
+            SELECT r.*, u.id AS user_id, u.pfp, u.username, g.id AS game_id, g.title, g.picture, g.year,
+            (SELECT COUNT(*) FROM ReviewLikes rl WHERE rl.review = r.id) AS like_count,
+            {cursor_cols}
+            FROM Reviews r
+            JOIN Users u ON u.id = r.reviewer
+            JOIN Games g ON g.id = r.game
+            WHERE {where}
+            ORDER BY {order_by}
+            LIMIT ${len(params)}
+        ''', *params)
+
+        has_more = len(rows) > page_query.page_size
+        rows = list(rows[:page_query.page_size])
+
+        created_reviews = [ReviewOutOverview(
+            review_id = r["id"],  
+            reviewer = User(user_id=r["user_id"], username=r["username"], pfp=r["pfp"]), 
+            rating_num = r["rating_num"],
+            rating_text = r["rating_text"],
+            liked = r["liked"],                     
+            privacy = r["privacy"],
+            like_count = r["like_count"],
+            game = GameOverview(game_id=r["game_id"], title=r["title"], picture=r["picture"], year=r["year"]),
+            created_at = fix_date(r["created_at"])
+        ) for r in rows]
+
+        return pag.PageResult(
+            total=total_created_reviews,
+            page_len=len(rows),
+            content=created_reviews,
+            current_url=page_query.cursor,
+            next_url=pag.encode_tuple_to_cursor((rows[-1]["main_col"], rows[-1]["other_col"])) if has_more else None
+        )

@@ -5,6 +5,7 @@ from ..models.schemas.review import ReviewNew, ReviewEdit
 from ..services.security_services import is_review_insertion_valid, is_review_update_valid, resolve_review_clearence  
 from ..services.db_services.list import DB_create_list_game, DB_read_list_id, DB_delete_list_game
 from ..services.db_services.review import *
+from ..services.db_services.game import DB_read_game_basic
 from ..utils import pagination as pag
 from ..utils import errors as err
 from ..utils.utils import RelationshipStatus
@@ -39,12 +40,6 @@ async def update_review(review: ReviewEdit, review_id: str = Depends(dep.review_
     """Atualiza a review do usuário autenticado para um jogo"""
 
     validated_review_update = await is_review_update_valid(conn, review, review_id, user_id)
-
-    current_review_privacy = await DB_read_review_privacy(conn, review_id)
-    new_privacy = validated_review_update.privacy
-
-    if new_privacy > current_review_privacy:
-        await DB_delete_likes_after_privacy(conn, review_id, user_id, new_privacy)
 
     old_review_liked, old_review_completed = await DB_read_liked_and_completed(conn, review_id)
     game_id = await DB_read_review_game(conn, review_id)
@@ -102,15 +97,66 @@ async def get_created_reviews(user_id: str = Depends(dep.user_id_exists), page_q
 
     # Verifica qual o relacionamento do usuário que está vendo com cada review
     for cr in created_reviews_page.content:
-        has_liked = await DB_read_review_like(conn, cr.review_id, user_id_viewer)
-        cr.rel = RelationshipStatus.LIKED if has_liked > 0 else RelationshipStatus.ANY
+        if user_id_viewer is not None:
+            has_liked = await DB_read_review_like(conn, cr.review_id, user_id_viewer)
+            cr.rel = RelationshipStatus.LIKED if has_liked > 0 else RelationshipStatus.ANY
 
-        if cr.creator.user_id == user_id_viewer:
-            cr.rel += RelationshipStatus.OWNER
+            if cr.reviewer.user_id == user_id_viewer:
+                cr.rel += RelationshipStatus.OWNER
+
+        else:
+            cr.rel = RelationshipStatus.ANY
 
     created_reviews_page_with_urls = pag.convert_cursors_to_urls(created_reviews_page, url)
 
     return JSONResponse(created_reviews_page_with_urls.model_dump())
+
+
+@review_router.get("/search")
+async def get_reviews(page_query = Depends(dep.validate_queries(["title", "created_at", "like_count"], "!like_count")),
+    conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
+    """Retorna uma página de reviews do Gamerboxd"""
+
+    reviews_page = await DB_read_reviews(conn, user_id, page_query)
+
+    for r in reviews_page.content:
+        if user_id is not None:
+            has_liked = await DB_read_review_like(conn, r.review_id, user_id)
+            r.rel = RelationshipStatus.LIKED if has_liked > 0 else RelationshipStatus.ANY
+
+            if r.reviewer.user_id == user_id:
+                r.rel += RelationshipStatus.OWNER
+        else:
+            r.rel = RelationshipStatus.ANY
+
+    reviews_page_with_urls = pag.convert_cursors_to_paths(reviews_page, path)
+    
+    return JSONResponse(reviews_page_with_urls.model_dump())
+
+
+@review_router.get("/search/{game_id}")
+async def get_reviews_with_game(game_id: int, page_query = Depends(dep.validate_queries(["title", "created_at", "like_count"], "!like_count")),
+    conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), path = Depends(dep.get_current_url)):
+    """Retorna uma página de reviews do Gamerboxd que são sobre o game enviado"""
+
+    if await DB_read_game_basic(conn, game_id) is None:
+        raise err.QueryError(404, err.GAME_NOT_FOUND_MSG)
+
+    reviews_page = await DB_read_reviews_with_game(conn, user_id, game_id, page_query)
+        
+    for r in reviews_page.content:
+        if user_id is not None:
+            has_liked = await DB_read_review_like(conn, r.review_id, user_id)
+            r.rel = RelationshipStatus.LIKED if has_liked > 0 else RelationshipStatus.ANY
+
+            if r.reviewer.user_id == user_id:
+                r.rel += RelationshipStatus.OWNER
+        else:
+            r.rel = RelationshipStatus.ANY
+
+    reviews_page_with_urls = pag.convert_cursors_to_paths(reviews_page, path)
+    
+    return JSONResponse(reviews_page_with_urls.model_dump())
     
 
 @review_router.get("/{review_id}")
@@ -166,7 +212,7 @@ async def unlike_review(review_id: str, conn = Depends(dep.get_conn), user_id = 
 
 
 @review_router.get("/like/users/{review_id}")
-async def get_review_likes(review_id: str, page_query = Depends(dep.validate_queries(["username", "created_at"], "!created_at")),
+async def get_review_likers(review_id: str, page_query = Depends(dep.validate_queries(["username", "created_at"], "created_at")),
     conn = Depends(dep.get_conn), user_id = Depends(dep.optional_login), url = Depends(dep.get_current_url)):
     """Retorna quem tem dado like na review"""
 
@@ -185,7 +231,7 @@ async def get_review_likes(review_id: str, page_query = Depends(dep.validate_que
 
 
 @review_router.get("/like/reviews")
-async def get_review_likes(page_query = Depends(dep.validate_queries(["title", "created_at", "updated_at"], "!created_at")),
+async def get_liked_reviews(page_query = Depends(dep.validate_queries(["title", "created_at", "updated_at"], "!created_at")),
     conn = Depends(dep.get_conn), user_id = Depends(dep.require_login),  url = Depends(dep.get_current_url)):
     """Retorna as reviews para qual o usuário já deu like"""
 

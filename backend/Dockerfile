@@ -1,4 +1,4 @@
-FROM python:3.14.10-alpine3.24 AS production
+FROM python:3.14.10-alpine3.24
 
 WORKDIR /api
 
@@ -14,4 +14,4 @@ ENV PYTHONDONTWRITEBYTECODE=1
 
 USER appuser
 
-CMD ["fastapi", "run", "src/main.py"]
+CMD ["fastapi", "run", "src/main.py", "--host", "0.0.0.0", "--port", "8000"]

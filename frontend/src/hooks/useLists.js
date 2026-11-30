@@ -1,48 +1,221 @@
-import { use, useContext, useState } from "react";
-import api from "../api/axios";
+import {
+  useQuery,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  useQueries,
+} from "@tanstack/react-query";
 
-export function useLists() {
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+import {
+  searchLists,
+  getList,
+  getCreatedLists,
+  getSavedLists,
+  getListGames,
+  createList,
+  editList,
+  deleteList,
+  saveList,
+  unsaveList,
+  addGameToList,
+  removeGameFromList,
+  isGameInList,
+} from "../services/listService";
 
-    const createList = async (name, description, privada = false) => {
-        setLoading(true);
-        try {
-            await api.post("/list/", {
-                name, 
-                description, 
-                is_private: isPrivate
-            })
-        } catch (err) {
-            setError(err.response?.data?.detail);
-            throw err;
-        } finally {
-            setLoading(false);
-        }
-    }
+import { useMe } from "./useAuth";
 
-    const getMyList = async (listName) => {
-        const res = await api.get(`/list/${listName}`);
-        return res.data;
-    }
+// ==========================
+// CONSULTAS
+// ==========================
 
-    const getUserList = async (creator, listName) => {
-        const res = await api.get(`/list/${creator}/${listName}`);
-        return res.data;
-    }
+export function useGetList(listId) {
+  const { data: me, isLoading } = useMe();
 
-    const addGame = async (listName, gameId) => {
-        await api.post(`list/add/${listName}/${gameId}`);
-    }
+  return useQuery({
+    queryKey: ["list", listId, me?.user_id ?? null],
 
-    const removeGame = async (listName, gameId) => {
-        await api.post(`/list/rem/${listName}/${gameId}`);
-    };
+    queryFn: () => getList(listId),
 
-    const saveList = async (creator, listName) => {
-        await api.post(`/list/save/${creator}/${listName}`);
-    };
+    enabled: !!listId && !isLoading,
 
-    return { createList, getMyList, getUserList, addGame, removeGame, saveList, loading, error };
-    
+    retry: false,
+  });
+}
+
+export function useGetCreatedLists(userId, filters = {}) {
+  const { data: me, isLoading } = useMe();
+
+  return useInfiniteQuery({
+    queryKey: ["createdLists", userId, me?.user_id ?? null, filters],
+
+    queryFn: ({ pageParam }) =>
+      getCreatedLists(userId, {
+        ...filters,
+        nextUrl: pageParam,
+      }),
+
+    initialPageParam: null,
+
+    getNextPageParam: (lastPage) => lastPage.next_url ?? undefined,
+
+    enabled: !!userId && !isLoading,
+
+    retry: false,
+  });
+}
+
+export function useGetSavedLists(filters = {}, enabled = true) {
+  const { data: me } = useMe();
+
+  return useInfiniteQuery({
+    queryKey: ["savedLists", me?.user_id, filters],
+
+    queryFn: ({ pageParam }) =>
+      getSavedLists({
+        ...filters,
+        nextUrl: pageParam,
+      }),
+
+    initialPageParam: null,
+
+    getNextPageParam: (lastPage) => lastPage.next_url ?? undefined,
+
+    enabled: !!me?.user_id && enabled,
+
+    retry: false,
+  });
+}
+
+export function useGetListGames(listId, filters = {}, enabled = true) {
+  const { data: me, isLoading } = useMe();
+
+  return useInfiniteQuery({
+    queryKey: ["listGames", listId, me?.user_id ?? null, filters],
+
+    queryFn: ({ pageParam }) =>
+      getListGames(listId, {
+        ...filters,
+        nextUrl: pageParam,
+      }),
+
+    initialPageParam: null,
+
+    getNextPageParam: (lastPage) => lastPage.next_url ?? undefined,
+
+    enabled: !!listId && !isLoading && enabled,
+
+    retry: false,
+  });
+}
+
+export function useGameListMemberships(lists, game) {
+  const { data: me } = useMe();
+
+  return useQueries({
+    queries: lists.map((list) => ({
+      queryKey: [
+        "listGames",
+        list.list_id,
+        "membership",
+        me?.user_id,
+        game.id,
+        game.title,
+      ],
+
+      queryFn: () => isGameInList(list.list_id, game),
+
+      enabled: !!me?.user_id && !!game.id,
+
+      staleTime: 60_000,
+
+      retry: false,
+    })),
+  });
+}
+
+// ==========================
+// AUXILIAR PARA MUTATIONS
+// ==========================
+
+function useListMutation(mutationFn) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn,
+
+    onSuccess: async () => {
+      const keys = [
+        "list",
+        "createdLists",
+        "savedLists",
+        "searchLists",
+        "listGames",
+        "user",
+        "users",
+        "suggestions",
+        "me",
+      ];
+
+      await Promise.all(
+        keys.map((key) =>
+          queryClient.invalidateQueries({
+            queryKey: [key],
+          }),
+        ),
+      );
+    },
+  });
+}
+
+// ==========================
+// CRIAÇÃO, EDIÇÃO E EXCLUSÃO
+// ==========================
+
+export function useCreateList() {
+  return useListMutation(createList);
+}
+
+export function useEditList(listId) {
+  return useListMutation((data) => editList(listId, data));
+}
+
+export function useDeleteList(listId) {
+  return useListMutation(() => deleteList(listId));
+}
+
+// ==========================
+// LISTAS SALVAS
+// ==========================
+
+export function useSaveList(listId) {
+  return useListMutation(() => saveList(listId));
+}
+
+export function useUnsaveList(listId) {
+  return useListMutation(() => unsaveList(listId));
+}
+
+// ==========================
+// GERENCIAMENTO DE JOGOS
+// ==========================
+
+export function useAddGameToList(listId) {
+  return useListMutation((gameId) => addGameToList(listId, gameId));
+}
+
+export function useRemoveGameFromList(listId) {
+  return useListMutation((gameId) => removeGameFromList(listId, gameId));
+}
+
+export function useSearchLists(filters = {}, enabled = true, gameId = null) {
+  const { data: me, isLoading } = useMe();
+  return useInfiniteQuery({
+    queryKey: ["searchLists", gameId, me?.user_id ?? null, filters],
+    queryFn: ({ pageParam, signal }) => searchLists({ ...filters, gameId, nextUrl: pageParam, signal }),
+    initialPageParam: null,
+    getNextPageParam: (page) => page.next_url ?? undefined,
+    enabled: enabled && !isLoading,
+    retry: false,
+    staleTime: 30_000,
+  });
 }
