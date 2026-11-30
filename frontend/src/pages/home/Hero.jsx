@@ -24,8 +24,8 @@ export default function HeroParallax() {
           mediaType="image"
           title="GAMERBOXD"
           scrollHint="Role para explorar"
-          startWidth={6}
-          startHeight={2}
+          startWidth={0}
+          startHeight={0}
           startRadius={24}
           endRadius={0}
           mediaZoom={2}

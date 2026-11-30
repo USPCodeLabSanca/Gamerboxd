@@ -226,7 +226,7 @@ async def user_suggestions(page_query = Depends(dep.validate_queries(["username"
     """Busca os usuários com 2 grau de relação do usuário autenticado"""
 
     suggestions_page = await DB_read_follow_suggestions_page(conn, user_id, page_query)
-    suggestions_page_with_url = pag.convert_cursors_to_paths(suggestions_page, url)
+    suggestions_page_with_url = pag.convert_cursors_to_urls(suggestions_page, url)
 
     return JSONResponse(suggestions_page_with_url.model_dump())
 
@@ -237,7 +237,7 @@ async def search_users(page_query = Depends(dep.validate_queries(["username", "r
     """Busca usuários do gamerboxd"""
 
     search_page = await DB_read_users_page(conn, user_id, page_query)
-    search_page_with_url = pag.convert_cursors_to_paths(search_page, url)
+    search_page_with_url = pag.convert_cursors_to_urls(search_page, url)
 
     return JSONResponse(search_page_with_url.model_dump())
 

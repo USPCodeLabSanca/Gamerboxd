@@ -129,7 +129,7 @@ async def get_reviews(page_query = Depends(dep.validate_queries(["title", "creat
         else:
             r.rel = RelationshipStatus.ANY
 
-    reviews_page_with_urls = pag.convert_cursors_to_paths(reviews_page, path)
+    reviews_page_with_urls = pag.convert_cursors_to_urls(reviews_page, path)
     
     return JSONResponse(reviews_page_with_urls.model_dump())
 
@@ -154,7 +154,7 @@ async def get_reviews_with_game(game_id: int, page_query = Depends(dep.validate_
         else:
             r.rel = RelationshipStatus.ANY
 
-    reviews_page_with_urls = pag.convert_cursors_to_paths(reviews_page, path)
+    reviews_page_with_urls = pag.convert_cursors_to_urls(reviews_page, path)
     
     return JSONResponse(reviews_page_with_urls.model_dump())
     

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { useLogin } from "../../hooks/useAuth";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +8,8 @@ import { getErrorMessage } from "../../api/errors";
 export default function Login() {
   const [emailOrUsername, setEmailOrUsername] = useState("");
   const [password, setPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);
 
   const login = useLogin();
   const navigate = useNavigate();
@@ -19,7 +22,10 @@ export default function Login() {
         navigate("/feed", { replace: true });
       }
     })
+  }
 
+  function handleVisionToggle() {
+    setShowPassword((prev) => !prev);
   }
 
   return (
@@ -67,16 +73,24 @@ export default function Login() {
               />
             </div>
 
-            <div>
+            <div className="relative">
               <input
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 placeholder="Senha"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full border-b border-gray-300 py-2 outline-none text-white placeholder-gray-400 bg-transparent focus:border-[#8b7df0] transition-colors"
+                className="w-full border-b border-gray-300 py-2 outline-none text-white placeholder-gray-400 bg-transparent focus:border-roxo transition-colors"
               />
+              <button
+                type="button"
+                onClick={handleVisionToggle}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute top-1/2 -translate-y-1/2 right-2 text-roxo cursor-pointer"
+              >
+                {showPassword ? <EyeOff size={20}/> : <Eye size={20} />}
+              </button>
             </div>
 
             <button

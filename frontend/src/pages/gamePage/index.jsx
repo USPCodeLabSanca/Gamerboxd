@@ -8,8 +8,9 @@ import {
 
 import Card from "../../components/gameCard";
 import Review from "../../components/gameReview";
-import list from "../../assets/icons/lista.svg";
 import ReviewModal from "../../components/ReviewModal";
+import Rating from "../../components/Rating";
+import list from "../../assets/icons/lista.svg";
 
 import { useMe } from "../../hooks/useAuth";
 import {
@@ -31,6 +32,7 @@ import {
   useGameListMemberships,
   useSearchLists,
 } from "../../hooks/useLists";
+
 
 const compact = new Intl.NumberFormat("pt-BR", { notation: "compact" });
 const fmt = (n) => compact.format(n ?? 0);
@@ -397,21 +399,9 @@ function RatingBox({ game, onAvaliar, canReview }) {
 }
 
 function Stars({ value = 0, className = "" }) {
-  const pct = (Math.max(0, Math.min(5, value)) / 5) * 100;
-
   return (
-    <span
-      className={`relative inline-block whitespace-nowrap leading-none tracking-wider ${className}`}
-      role="img"
-      aria-label={`Nota ${value.toFixed(1)} de 5`}
-    >
-      <span className="text-white/20">★★★★★</span>
-      <span
-        className="absolute inset-0 overflow-hidden whitespace-nowrap text-amarelo"
-        style={{ width: `${pct}%` }}
-      >
-        ★★★★★
-      </span>
+    <span className={`inline-flex items-center ${className}`}>
+      <Rating value={value} />
     </span>
   );
 }
