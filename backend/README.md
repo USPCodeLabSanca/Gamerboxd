@@ -5,22 +5,33 @@
 - [asyncpg (Python)](https://magicstack.github.io/asyncpg/current/)
 - [Postgresql](https://www.postgresql.org/docs/current/)
 
-## 📝 Como Rodar
+## 🔐 Variáveis de ambiente
+1. Na pasta raiz `/backend`, crie o arquivo `.env` e atribua as variáveis de ambiente do banco de dados conforme o arquivo `docs/.env.example` mostra
 
-### Criando o ambiente virtual
-1. Entre na pastao backend: `cd /backend`
-2. Crie o ambiente virtual com `python3 -m venv .venv`
+_Nunca inclua este arquivo em um commit!_
+
+## 📝 Como rodar o backend localmente
+
+Há duas alternativas para rodar o backend para desenvolvimento: com [venv e pgadmin](#a-usando-ambiente-virtual-e-pgadmin) ou com [docker](#b-usando-docker).
+
+### A. Usando ambiente virtual e pgadmin
+
+#### 1. Criar o ambiente virtual
+1. Entre na pasta do backend: `cd /backend`
+2. No terminal, crie o ambiente virtual com `python3 -m venv .venv`
 3. Ative o ambiente no terminal com `source .venv/bin/activate`
-4. Selecione o interpretador de python do .venv
-5. Uma vez dentro do ambiente virtual, instale as bibliotecas utilizadas no projeto com `pip install -r requirements.txt`
-6. Para desativar o ambiente, use no terminal `deactivate`
+4. Deve aparecer um _(.venv)_ no inicio da sua linha do terminal
+5. Na sua IDE, certifique-se que o interpretador de python utilizado é o da .venv
+6. Uma vez dentro do ambiente virtual, instale as bibliotecas utilizadas no projeto com `pip install -r requirements.txt`
+7. Para desativar o ambiente, use no terminal `deactivate`
 
-### Instalando o pgadmin
-1. Siga as instruções no site https://www.pgadmin.org/download/ para baixar o aplicativo do pgadmin
+
+#### 2. Configurando o pgadmin
+1. Siga as instruções do [site oficial](https://www.pgadmin.org/download/) para baixar o aplicativo do pgadmin
 2. Rode o comando `sudo apt install postgresql postgresql-contrib` para baixar as funcionalidades do postgres no seu computador
 3. Para acertar a senha do seu postgres rode o comando `sudo -i -u postgres psql`
-4. Deve aparecer uma mensagem assim `postgres=#` no inicio da linha
-5. Para colocar a senha, digite `\password postgres`
+4. Deve aparecer `postgres=#` no inicio da linha
+5. Para configurar sua senha, digite `\password postgres`
 6. Insira a senha
 7. Para sair do modo `postgres=#`, use o comando `\q`
 8. Coloque a senha que você definiu no campo `VM_PASS` do `.env`
@@ -30,34 +41,61 @@
 12. Abra a aba connection, o hostname é `localhost`, a port é `5432`, o username é `postgres` e a password é a que você definiu nos comandos acima.
 
 
-### Instanciando as enviroment variables
-
-1. Na pasta `/backend`, crie o arquivo `.env` e atribua as variáveis de ambiente do banco de dados conforme o arquivo `.env.example` mostra
-
-### Rodando o app
-
-1. Vá para a pasta do backend `cd /backend`
-2. Caso não esteja ativado, ative o ambiente virtual no terminal `source .venv/bin/activate`
-3. Vá para a pasta do código fonte `cd /src`
-4. Rode o programa com o comando `fastapi dev`
+#### 3. Rodando o app
+1. Vá para a pasta do código fonte `cd /src`
+2. Rode a api + db com o comando `fastapi dev`
+3. Acesse a api em [http://127.0.0.1:8000](http://127.0.0.1:8000)
 
 
-### Rodando os testes
+### B. Usando docker
 
-1. Abra o terminal
-2. Vá para a pasta do backend `cd /backend`
-3. Abra uma segunda aba no terminal. Se necessário, vá até a pasta do backend nessa nova aba também
-4. Ative a venv (`source .venv/bin/activate`) em ambas as abas
-5. Em uma das abas, vá para pasta do código fonte (`cd /src`) e rode a aplicação (`fastapi dev`)
-6. Na outra aba, vá para a pasta de testes (`cd /src`) e rode o pytest (`pytest`)
+#### 1. Instalação do docker
+1. Cerifique-se de ter [Docker](https://docs.docker.com/engine/install/) ou [Docker Desktop](https://docs.docker.com/desktop/) instalado.
 
-Outros comandos mais específicos para rodar os testes:
+2. Para iniciar o backend: (_Se estiver usando, Docker Desktop deve estar aberto_)
 
-| Comando                  | Descrição                                                                                     |
-|--------------------------|-----------------------------------------------------------------------------------------------|
-| `pytest test_*`          | Rodar algum conjunto específico de testes, * pode ser auth, lists, reviews, security ou users |
-| `pytest -v`              | Rodar testes em modo verbose (mais descritivo caso uma falha aconteça)                        |
-| `pytest -m "not rawg"`   | Rodar apenas os testes que não dependem da API de jogos RAWG                                  |
-| `pytest -m "not pagination"`   | Rodar apenas os testes que não são de paginação (testes mais lentos)                    |
+```bash
+docker compose -f docker-compose.dev.yaml up -d
+```
 
+3. Acesse a api em [http://127.0.0.1:8000](http://127.0.0.1:8000)
 
+4. Para parar:
+
+```bash
+docker compose -f docker-compose.dev.yaml down
+```
+
+## 📝 Como rodar o backend em produção
+
+### Usando docker
+
+#### 1. Instalação do docker
+1. Cerifique-se de ter [Docker](https://docs.docker.com/engine/install/) ou [Docker Desktop](https://docs.docker.com/desktop/) instalado.
+
+2. Dê build nas imagens:
+```bash
+docker compose -f docker-compose.prod.yaml build
+```
+
+3. Para iniciar o backend: (_Se estiver usando, Docker Desktop deve estar aberto_)
+
+```bash
+docker compose -f docker-compose.prod.yaml up -d
+```
+
+4. Acesse a api em [http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+5. Para parar:
+
+```bash
+docker compose -f docker-compose.prod.yaml down
+```
+
+6. **Atenção** Periodicamente, rodar:
+
+```bash
+docker system prune
+```
+
+para descartar imagens desatualizadas e não utilizadas
