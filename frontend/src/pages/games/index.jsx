@@ -3,6 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import Card from "../../components/gameCard";
 import Review from "../../components/gameReview";
 
+import { getErrorMessage } from "../../api/errors";
+
 import { useGames, useAllGames } from "../../hooks/useGames";
 import { toCardGame } from "../../services/gameService";
 import { useUserGameReview } from "../../hooks/useReviews";
@@ -589,7 +591,7 @@ function PopularReviews() {
             <Review review={review} />
           </div>
         ))}
-      </div>
+      </div>import { getErrorMessage } from "../../api/errors";
       {reviews.hasNextPage && (
         <button
         type="button"
