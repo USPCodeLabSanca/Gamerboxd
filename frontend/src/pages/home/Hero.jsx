@@ -83,9 +83,6 @@ function CAT() {
           CADASTRE-SE GRATUITAMENTE
         </span>
       </Link>
-      <a href="#ReviewAbout" className={animatedLink}>
-        Como funciona?
-      </a>
     </div>
   );
 }

@@ -113,14 +113,7 @@ export default function Register() {
 
             <div className="flex items-center text-xs mt-1">
               <label className="flex items-center gap-2 text-white cursor-pointer">
-                <input 
-                  name="agreeToTerms"
-                  type="checkbox"
-                  checked={agreeToTerms}
-                  onChange={(e) => setAgreeToTerms(e.target.checked)} 
-                  className="accent-[#8b7df0] hover:cursor-pointer"
-                  required />
-                  Concordo com os Termos de Serviço e Política de Privacidade
+                Temos de serviço e privacidade em breve!
               </label>
             </div>
 

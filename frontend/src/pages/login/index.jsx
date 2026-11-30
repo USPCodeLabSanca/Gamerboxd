@@ -79,16 +79,6 @@ export default function Login() {
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs mt-1 gap-4 sm:gap-0">
-              <a href="#" className="text-[#8b7df0] font-medium hover:underline">
-                Esqueceu sua senha?
-              </a>
-              <label className="flex items-center gap-2 text-white cursor-pointer">
-                <input type="checkbox" className="accent-[#8b7df0]" />
-                Relembrar usuário?
-              </label>
-            </div>
-
             <button
               type="submit"
               disabled={login.isPending}
