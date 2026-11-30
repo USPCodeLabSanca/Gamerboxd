@@ -1,12 +1,35 @@
-import { render } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
-import App from './App'; // Ajuste o caminho se necessário
+import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import App from "./App";
 
-describe('Componente App', () => {
-    it('deve renderizar corretamente', () => {
-        render(<App />);
-        // Aqui você pode buscar por um texto que sabe que existe na sua tela inicial
-        // Exemplo: expect(screen.getByText(/Gamerboxd/i)).toBeInTheDocument();
-        expect(true).toBe(true); // Teste bobo só para garantir que a engrenagem funciona
+vi.mock("./services/authService", () => ({
+  getMe: vi.fn().mockResolvedValue(null),
+  login: vi.fn(),
+  logout: vi.fn(),
+}));
+
+describe("Componente App", () => {
+  it("deve renderizar corretamente", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+      },
     });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/login"]}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(
+      await screen.findByPlaceholderText("Senha")
+    ).toBeInTheDocument();
+  });
 });
