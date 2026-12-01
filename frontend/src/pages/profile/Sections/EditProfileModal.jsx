@@ -143,7 +143,7 @@ export default function EditProfileModal({ user, onClose }) {
               value={form.bio}
               onChange={handleChange}
               rows={4}
-              maxLength={290}
+              maxLength={280}
               className="w-full bg-black/30 border border-gray-600 rounded-lg px-3 py-2 outline-none focus:border-roxo resize-none"
               placeholder="Conte um pouco sobre você..."
             />

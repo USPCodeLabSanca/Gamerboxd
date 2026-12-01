@@ -14,6 +14,7 @@ export default function ProfileHeader({ user }) {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [blockMenuIsOpen, setBlockMenuIsOpen] = useState(false);
   const [connectionsModal, setConnectionsModal] = useState(null);
+  const [bioExpanded, setBioExpanded] = useState(false);
 
   const stats = [
     { label: "Seguidores", value: user.follower_count, type: "followers" },
@@ -199,9 +200,27 @@ export default function ProfileHeader({ user }) {
           <h2 className="mb-2 text-sm font-semibold text-gray-400">
             Sobre mim
           </h2>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-white [overflow-wrap:anywhere]">
+
+          <p
+            className={`
+        whitespace-pre-wrap text-sm leading-relaxed
+        text-white [overflow-wrap:anywhere]
+        ${bioExpanded ? "line-clamp-none" : "line-clamp-3"}
+    `}
+          >
             {user.bio || "Você ainda não adicionou uma biografia."}
           </p>
+
+          {user.bio && (
+            <button
+              type="button"
+              onClick={() => setBioExpanded((prev) => !prev)}
+              aria-expanded={bioExpanded}
+              className="mt-2 text-xs font-medium text-roxo hover:underline cursor-pointer"
+            >
+              {bioExpanded ? "Ver menos" : "Ver mais"}
+            </button>
+          )}
         </div>
       )}
 

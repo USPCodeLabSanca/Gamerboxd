@@ -46,7 +46,7 @@ export default function Catalogo() {
           cardHeight={0.71}
           gap={22}
           squeeze={0.23}
-          focusOnClick
+          focusOnClick={false}
           captions
           fit="landscape"
           radius={0}
@@ -62,7 +62,7 @@ export default function Catalogo() {
           followCursor={false}
           autoplay={false}
           interval={4}
-          captureWheel
+          captureWheel={false}
         />
       </div>
     </>

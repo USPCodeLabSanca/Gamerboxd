@@ -164,9 +164,7 @@ export default function ListCard({
             >
               <Bookmark size={16} fill={saved ? "currentColor" : "none"} />
 
-              {formatNumber(list.saves_count)}
-
-              {pending ? "Aguarde..." : saved ? "Salva" : "Salvar"}
+              {formatNumber(list.saves_count)} {pending ? "Aguarde..." : saved ? "Salva" : "Salvar"}
             </button>
           )}
         </div>

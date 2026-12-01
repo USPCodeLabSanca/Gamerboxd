@@ -16,6 +16,8 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isHidden, setHidden] = useState(false);
 
+  const [confirmExit, setConfirmExit] = useState(false);
+
   const { data: user, isLoading, isError } = useMe();
   const isLogged = !!user;
 
@@ -130,7 +132,7 @@ export default function Navbar() {
           </NavLink>
         ))}
         {isLogged && (
-          <button type="button" disabled={logout.isPending} onClick={handleLogout} className={animatedLink}>
+          <button type="button" disabled={logout.isPending} onClick={() => setConfirmExit((prev) => !prev)} className={animatedLink}>
             Sair
           </button>
         )}
@@ -176,8 +178,8 @@ export default function Navbar() {
               type="button"
               disabled={logout.isPending}
               onClick={() => {
-                handleLogout();
                 setMenuOpen(false);
+                setConfirmExit((prev) => !prev);
               }}
               className="text-white text-lg font-medium hover:text-gray-300 transition-colors"
             >
@@ -193,6 +195,24 @@ export default function Navbar() {
           className="absolute top-full left-0 w-full bg-red-500 text-white py-2 px-4 text-center"
         >
           Ocorreu um erro. Tente novamente.
+        </div>
+      )}
+
+      {confirmExit && (
+        <div className="absolute top-full left-0 w-full bg-cinza flex flex-col items-center gap-4 px-6 py-6">
+          <p className="text-lg font-semibold">Deseja realmente sair?</p>
+          <div className="flex flex-row gap-6">
+            <button className="btn-primary" onClick={() => setConfirmExit(false)}>
+              Cancelar
+            </button>
+            <button className="text-white bg-red-500 hover:bg-red-700 font-bold px-8 py-2 rounded-lg transition-colors" 
+              onClick={() => {
+                setConfirmExit(false);
+                handleLogout();
+              }}>
+              Sair
+            </button>
+          </div>
         </div>
       )}
     </motion.nav>

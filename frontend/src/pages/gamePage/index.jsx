@@ -33,7 +33,6 @@ import {
   useSearchLists,
 } from "../../hooks/useLists";
 
-
 const compact = new Intl.NumberFormat("pt-BR", { notation: "compact" });
 const fmt = (n) => compact.format(n ?? 0);
 
@@ -168,8 +167,18 @@ export default function GamePage() {
               {getErrorMessage(completeError)}
             </p>
           )}
-          <div className="mt-20 grid grid-cols-1 gap-12 lg:grid-cols-3">
-            <div className="mb-10 min-w-0 lg:col-span-2 text-white flex flex-col gap-4">
+          <div
+            className="
+              mt-10 lg:mt-20
+              grid min-w-0 grid-cols-1
+              gap-8 xl:gap-12
+              xl:grid-cols-3"
+          >
+            <div
+              className="
+                mb-4 min-w-0 xl:col-span-2
+                text-white flex flex-col gap-4"
+            >
               <h2 className="border-b border-white py-2">
                 {selectedId ? "Review selecionada" : "Sua review"}
               </h2>
@@ -263,23 +272,7 @@ function GameHero({
     <div className="flex flex-col items-center gap-10 md:flex-row md:items-start">
       <div className="w-60 shrink-0">
         <Card game={game} status={hasReview} />
-        <div className="mt-3 flex justify-center gap-5 text-xs text-white/70">
-          <Counter
-            icon={<IconCheck />}
-            value={game.totalCompleted}
-            label="completaram"
-          />
-          <Counter
-            icon={<IconMessage />}
-            value={game.totalReviews}
-            label="avaliações"
-          />
-          <Counter
-            icon={<IconHeart />}
-            value={game.totalLikes}
-            label="curtidas"
-          />
-        </div>
+        
       </div>
 
       <div className="flex w-full flex-1 flex-col gap-6 md:pt-24">
@@ -317,8 +310,9 @@ function GameHero({
         transition-all duration-200
         disabled:opacity-50
         disabled:cursor-not-allowed
+        
 
-        ${completo ? "bg-amarelo font-bold" : "bg-amarelo/90"}
+        ${completo ? "bg-amarelo/60 font-bold" : "bg-amber-400"}
 
         ${fx("completei")}
     `}
@@ -447,36 +441,106 @@ const IconHeart = () => (
 );
 
 function GameCommunityReviews({ gameId }) {
-  const query = useSearchReviews({ pageSize: 5, order: "!like_count" }, true, gameId);
-  const reviews = query.data?.pages.flatMap(page => page.content) ?? [];
-  return <section className="flex flex-col gap-6 mt-10">
-    <h2 className="section-title border-b border-white/20 pb-3">Reviews da comunidade</h2>
-    {query.isLoading && <p>Carregando reviews...</p>}
-    {query.isError && <p role="alert">{getErrorMessage(query.error)}</p>}
-    {query.isSuccess && !reviews.length && <p className="text-zinc-400">Nenhuma review disponível.</p>}
-    {reviews.map(review => <Review key={review.review_id} review={review} />)}
-    {query.hasNextPage && <button type="button" className="btn-secondary" disabled={query.isFetching} onClick={() => query.fetchNextPage()}>Mais reviews</button>}
-  </section>;
+  const query = useSearchReviews(
+    { pageSize: 5, order: "!like_count" },
+    true,
+    gameId,
+  );
+  const reviews = query.data?.pages.flatMap((page) => page.content) ?? [];
+  return (
+    <section className="flex flex-col gap-6 mt-10">
+      <h2 className="section-title border-b border-white/20 pb-3">
+        Reviews da comunidade
+      </h2>
+      {query.isLoading && <p>Carregando reviews...</p>}
+      {query.isError && <p role="alert">{getErrorMessage(query.error)}</p>}
+      {query.isSuccess && !reviews.length && (
+        <p className="text-zinc-400">Nenhuma review disponível.</p>
+      )}
+      {reviews.map((review) => (
+        <Review key={review.review_id} review={review} />
+      ))}
+      {query.hasNextPage && (
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={query.isFetching}
+          onClick={() => query.fetchNextPage()}
+        >
+          Mais reviews
+        </button>
+      )}
+    </section>
+  );
 }
 
 function GameLists({ game, modalOpen, onCloseModal }) {
   const { data: me } = useMe();
-  const community = useSearchLists({ pageSize: 5, order: "!save_count" }, true, game.id);
-  const matchingLists = community.data?.pages.flatMap(page => page.content) ?? [];
-  const query = useGetCreatedLists(modalOpen ? me?.user_id : undefined, { pageSize: 5, order: "!created_at" });
-  const lists = modalOpen && me ? query.data?.pages.flatMap(page => page.content) ?? [] : [];
+  const community = useSearchLists(
+    { pageSize: 5, order: "!save_count" },
+    true,
+    game.id,
+  );
+  const matchingLists =
+    community.data?.pages.flatMap((page) => page.content) ?? [];
+  const query = useGetCreatedLists(modalOpen ? me?.user_id : undefined, {
+    pageSize: 5,
+    order: "!created_at",
+  });
+  const lists =
+    modalOpen && me
+      ? (query.data?.pages.flatMap((page) => page.content) ?? [])
+      : [];
   const memberships = useGameListMemberships(lists, game);
-  const busy = query.isFetching || memberships.some(m => m.isPending || m.isFetching);
-  return <aside className="w-full min-w-0 flex flex-col gap-4 text-white">
-    <h2 className="text-base font-semibold border-b border-white/20 pb-2">Listas com esse jogo</h2>
-    {community.isLoading && <p className="text-sm text-zinc-400">Carregando listas...</p>}
-    {community.isError && <p role="alert" className="text-sm text-red-400">{getErrorMessage(community.error)}</p>}
-    {community.isSuccess && !matchingLists.length && <p className="text-sm text-zinc-400">Nenhuma lista disponível com este jogo.</p>}
-    {matchingLists.map(list => <ListCard key={list.list_id} list={list} compact loadPreview={false} />)}
-    {community.hasNextPage && <button type="button" className="btn-secondary" disabled={community.isFetching} onClick={() => community.fetchNextPage()}>Mais listas</button>}
-    <Link to="/lists" className="btn-secondary">Explorar listas</Link>
-    {modalOpen && me && <GameListsModal game={game} lists={lists} memberships={memberships}
-      onClose={onCloseModal} hasNextPage={query.hasNextPage} fetchNextPage={query.fetchNextPage}
-      isFetching={busy} isLoading={query.isLoading} error={query.error} />}
-  </aside>;
+  const busy =
+    query.isFetching || memberships.some((m) => m.isPending || m.isFetching);
+  return (
+    <aside className="w-full min-w-0 flex flex-col gap-4 text-white">
+      <h2 className="text-base font-semibold border-b border-white/20 pb-2">
+        Listas com esse jogo
+      </h2>
+      {community.isLoading && (
+        <p className="text-sm text-zinc-400">Carregando listas...</p>
+      )}
+      {community.isError && (
+        <p role="alert" className="text-sm text-red-400">
+          {getErrorMessage(community.error)}
+        </p>
+      )}
+      {community.isSuccess && !matchingLists.length && (
+        <p className="text-sm text-zinc-400">
+          Nenhuma lista disponível com este jogo.
+        </p>
+      )}
+      {matchingLists.map((list) => (
+        <ListCard key={list.list_id} list={list} compact loadPreview={false} />
+      ))}
+      {community.hasNextPage && (
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={community.isFetching}
+          onClick={() => community.fetchNextPage()}
+        >
+          Mais listas
+        </button>
+      )}
+      <Link to="/lists" className="btn-secondary">
+        Explorar listas
+      </Link>
+      {modalOpen && me && (
+        <GameListsModal
+          game={game}
+          lists={lists}
+          memberships={memberships}
+          onClose={onCloseModal}
+          hasNextPage={query.hasNextPage}
+          fetchNextPage={query.fetchNextPage}
+          isFetching={busy}
+          isLoading={query.isLoading}
+          error={query.error}
+        />
+      )}
+    </aside>
+  );
 }

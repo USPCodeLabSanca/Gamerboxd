@@ -13,6 +13,7 @@ const Card = ({
   status = false,
   showStats = true,
   onlyImage = false,
+  fullHeight = true,
   className = "",
 }) => {
   const iconCss = "w-4 h-4 sm:w-5 sm:h-5";
@@ -21,7 +22,8 @@ const Card = ({
     <Link
       to={`/games/${game.id}`}
       className={`
-        group flex flex-col min-w-0 h-full
+        group flex flex-col min-w-0
+        ${fullHeight ? "h-full" : "h-auto"}
         bg-zinc-900/80
         border border-white/10
         rounded-xl overflow-hidden
