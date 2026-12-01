@@ -1,33 +1,33 @@
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Bookmark } from "lucide-react";
+import { ArrowUpRight, Bookmark, Gamepad2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
-import Game1 from "../../assets/imgs/hornet_landscape.jpg";
-import Game2 from "../../assets/imgs/silksong.png";
-import Game3 from "../../assets/imgs/rdr2.jpg";
+import { getGames } from "../../services/gameService";
 
 const collections = [
   {
     id: 1,
     title: "Melhores indies que já joguei",
-    description: "Jogos que ficaram comigo mesmo depois dos créditos.",
-    games: [Game1, Game2, Game3],
+    description: "Jogos que nunca mais existiram outros iguais.",
+    games: ["Hollow Knight", "Celeste", "Outer Wilds"],
     rotation: -8,
     position: "top-[4%] left-[2%]",
   },
   {
     id: 2,
-    title: "Fps",
-    description: "Para quem nunca desiste de um desafio.",
-    games: [Game3, Game1, Game2],
+    title: "FPS",
+    description: "Quer outra?.",
+    games: ["DOOM Eternal", "Titanfall 2", "Battlefield 1"],
     rotation: 7,
     position: "top-[33%] right-0",
   },
   {
     id: 3,
-    title: "RogueLikes",
-    description: "Minhas próximas aventuras.",
-    games: [Game2, Game3, Game1],
+    title: "Roguelikes",
+    description: "Aqui só tem masoquismo.",
+    games: ["Hades", "Dead Cells", "The Binding of Isaac: Rebirth"],
     rotation: -4,
     position: "bottom-[2%] left-[8%]",
   },
@@ -49,7 +49,6 @@ export default function ListsAbout() {
         transition={{ duration: 0.9, ease: "easeOut" }}
         className="w-full lg:w-[45%] relative z-10"
       >
-
         <h2 className="text-5xl md:text-6xl xl:text-7xl font-bold tracking-tighter leading-[1.05] mt-8">
           Alguns mundos merecem ser{" "}
           <span className="text-roxo">guardados.</span>
@@ -124,17 +123,8 @@ function CollectionCard({ collection }) {
     <article className="bg-dark-card/95 backdrop-blur-lg p-4 rounded-xl border border-white/10 shadow-2xl">
       {/* Composição das capas */}
       <div className="flex gap-1 h-24 md:h-32 rounded-lg overflow-hidden">
-        {collection.games.map((game, index) => (
-          <div key={index} className="relative flex-1 overflow-hidden">
-            <img
-              src={game}
-              alt=""
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-
-            <div className="absolute inset-0 bg-linear-to-t from-black/40 to-transparent" />
-          </div>
+        {collection.games.map((title) => (
+          <GameCover key={title} title={title} />
         ))}
       </div>
 
@@ -157,5 +147,75 @@ function CollectionCard({ collection }) {
         <Bookmark size={20} className="text-roxo shrink-0" />
       </div>
     </article>
+  );
+}
+
+function GameCover({ title }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+
+  const { data, isPending } = useQuery({
+    queryKey: [
+      "games",
+      {
+        search: title,
+        page: 1,
+        pageSize: 10,
+        detail: false,
+      },
+    ],
+
+    queryFn: ({ signal }) =>
+      getGames({
+        search: title,
+        page: 1,
+        pageSize: 10,
+        detail: false,
+        signal,
+      }),
+
+    staleTime: 60 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
+
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+
+  const game = data?.games?.find(
+    (game) => game.title.trim().toLowerCase() === title.trim().toLowerCase(),
+  );
+
+  const picture = game?.picture;
+
+  const src = picture?.startsWith("https://media.rawg.io/")
+    ? picture.replace(
+        "https://media.rawg.io/",
+        `${import.meta.env.BASE_URL}rawg-images/`,
+      )
+    : picture;
+
+  return (
+    <div className="relative flex-1 overflow-hidden bg-zinc-800">
+      {isPending ? (
+        <div className="absolute inset-0 bg-white/10 animate-pulse" />
+      ) : src && failedSrc !== src ? (
+        <img
+          src={src}
+          alt={title}
+          title={title}
+          loading="lazy"
+          onError={() => setFailedSrc(src)}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+      ) : (
+        <div
+          className="absolute inset-0 flex items-center justify-center text-zinc-500"
+          title={title}
+        >
+          <Gamepad2 size={28} />
+        </div>
+      )}
+
+      <div className="absolute inset-0 bg-linear-to-t from-black/40 to-transparent pointer-events-none" />
+    </div>
   );
 }
