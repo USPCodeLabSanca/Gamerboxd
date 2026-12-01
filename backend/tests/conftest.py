@@ -6,11 +6,15 @@ import requests
 
 load_dotenv()
 os.environ["BASE_URL"] = os.getenv("BACK_URL")
+os.environ["ACCESS_EXP_S"] = os.getenv("ACCESS_TOKEN_DURATION_MIN", "10")
+os.environ["REFRESH_EXP_S"] = os.getenv("REFRESH_TOKEN_DURATION_MIN", "60")
+
 
 from .utils import (
     BaseUser, BaseReview, BaseList, 
     Clearence, 
-    BASE_URL_GAMES, BASE_URL_LISTS, BASE_URL_REVIEWS, BASE_URL_USERS, 
+    BASE_URL_GAMES, BASE_URL_LISTS, BASE_URL_REVIEWS, BASE_URL_USERS,
+    ACCESS_EXP_S, REFRESH_EXP_S,
     NOT_LOGGED_IN_MSG, 
     create_account_by_username, delete_account
 )
@@ -38,9 +42,16 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if "pagination" in item.name:
             item.add_marker(pytest.mark.pagination)
+            item.add_marker(pytest.mark.slow)
 
         if any(fix in getattr(item, "fixturenames", ()) for fix in rawg_dependent_fixtures):
             item.add_marker(pytest.mark.rawg)
+
+        if "expired" in item.name:
+            item.add_marker(pytest.mark.skipif(
+                condition = ACCESS_EXP_S > 10, 
+                reason = "Demora demais, muda as durações no .env para os cookies expirarem rápido!"
+            ))
 
 
 @pytest.fixture(scope='module')

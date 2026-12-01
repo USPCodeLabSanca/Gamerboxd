@@ -1,10 +1,6 @@
-import os
 import requests
 
 from ..utils import BASE_URL_AUTH, NOT_LOGGED_IN_MSG
-
-ACCESS_EXP_S = float(os.getenv("ACCESS_TOKEN_DURATION_MIN", "10")) * 60
-REFRESH_EXP_S = float(os.getenv("REFRESH_TOKEN_DURATION_MIN", "60")) * 60
 
 
 def ping_api(cookies: dict | None = None):
@@ -67,6 +63,6 @@ def assert_only_deletes(response, name: str):
 
 def tamper_signature(token: str) -> str:
     """Troca um caractere no meio da assinatura (o último caractere tem bits sem uso)"""
-    
+
     replacement = "A" if token[-5] != "A" else "B"
     return token[:-5] + replacement + token[-4:]

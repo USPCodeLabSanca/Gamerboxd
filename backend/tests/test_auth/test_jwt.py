@@ -6,10 +6,9 @@ import requests
 from .utils import (
     ping_api, set_cookie_headers, tamper_signature, cookie_value,
     assert_not_logged_in, assert_only_deletes, assert_renewed,
-    ACCESS_EXP_S, REFRESH_EXP_S
 )
 
-from ..utils import BASE_URL_USERS, BASE_URL_AUTH
+from ..utils import BASE_URL_USERS, BASE_URL_AUTH, ACCESS_EXP_S, REFRESH_EXP_S
 
 def test_valid_session_is_logged_in_without_renewal(tokens):
     """Verifica que com os dois tokens válidos não há renovação."""

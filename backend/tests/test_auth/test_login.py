@@ -76,4 +76,4 @@ def test_login_cookies_have_expected_attributes(users, login_request):
     for cookie_header in set_cookie_headers:
         cookie_attributes = cookie_header.lower()
         assert "; httponly" in cookie_attributes
-        assert "samesite=lax" in cookie_attributes
+        assert "samesite=strict" in cookie_attributes

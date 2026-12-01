@@ -11,6 +11,8 @@ BASE_URL_LISTS = os.environ["BASE_URL"] + "/lists"
 BASE_URL_REVIEWS = os.environ["BASE_URL"] + "/reviews"
 BASE_URL_GAMES = os.environ["BASE_URL"] + "/games"
 BASE_URL_AUTH = os.environ["BASE_URL"] + "/auth"
+ACCESS_EXP_S = float(os.environ["ACCESS_EXP_S"])*60
+REFRESH_EXP_S = float(os.environ["REFRESH_EXP_S"])*60
 
 NOT_LOGGED_IN_MSG = {"message" : "É necessário fazer login para esta ação!"}
 USER_NOT_FOUND_MSG = {"message":"Usuário não encontrado!"}
