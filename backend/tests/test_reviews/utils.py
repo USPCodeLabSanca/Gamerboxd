@@ -27,7 +27,7 @@ def view_review_likes(user: BaseUser, review: BaseReview):
     assert response.status_code == 200, response.json()
     review_likes += response.json()["content"]
 
-    while response.json()["next_url"] != None:
+    while response.json()["next_url"] is not None:
         response = requests.get(response.json()["next_url"], cookies=cookies)
         assert response.status_code == 200, response.json()
         review_likes += response.json()["content"]
@@ -45,7 +45,7 @@ def view_user_likes(user: BaseUser):
     assert response.status_code == 200, response.json()
     user_likes += response.json()["content"]
 
-    while response.json()["next_url"] != None:
+    while response.json()["next_url"] is not None:
         response = requests.get(response.json()["next_url"], cookies=cookies)
         assert response.status_code == 200, response.json()
         user_likes += response.json()["content"]

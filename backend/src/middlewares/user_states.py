@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from fastapi import Request
 from jose import jwt
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -13,7 +12,7 @@ class SetUserLoginStateMiddleware(BaseHTTPMiddleware):
         # Avalia o usuário e armazena o seu status no request.state
         user_id, needs_new_token = self.assess_user(request)
         user_login = {
-            "logged_in": False if user_id == None else True,
+            "logged_in": user_id is not None,
             "user_id": user_id
         }
         request.state.user_login = user_login
@@ -21,8 +20,12 @@ class SetUserLoginStateMiddleware(BaseHTTPMiddleware):
         # Encaminha para a rota requisitada
         response = await call_next(request)
 
-        # Se o status do usuário for login expirado, renova o login dele antes de devolver a resposta
-        if needs_new_token:
+        already_set = any(
+            h.startswith("access-token=")
+            for h in response.headers.getlist("set-cookie")
+        )
+
+        if needs_new_token and not already_set:
             response = add_cookie(response, request.app.state.jwt_config, "access-token", user_id)
 
         return response
@@ -30,42 +33,36 @@ class SetUserLoginStateMiddleware(BaseHTTPMiddleware):
     def assess_user(self, request: Request):
         """Avalia o estado do usuário a partir dos cookies da requisição"""
 
-        user_cookies = request.cookies
+        cfg = request.app.state.jwt_config
+        claims = {"issuer": cfg["iss"], "audience": cfg["aud"]}
 
-        # Verifica se o usuário tem os 2 tokens de autenticação
-        if any(standard_cookie not in request.cookies for standard_cookie in ["access-token", "refresh-token"]):
+        # Recupera o token de refresh do usuário
+        refresh = request.cookies.get("refresh-token")
+        if not refresh:
             return None, False
-        
-        key = request.app.state.jwt_config["key"]
 
         try:
-            # Recupera os tokens de autenticação do usuário
-            claims = {
-                "issuer": request.app.state.jwt_config["iss"],
-                "audience": request.app.state.jwt_config["aud"]
-            }
-            decoded_access_token = decode_token(user_cookies["access-token"], key, **claims)
-            decoded_refresh_token = decode_token(user_cookies["refresh-token"], key, **claims)
+            decoded_refresh = decode_token(refresh, cfg["key"], "refresh-token", **claims)
 
-        except jwt.JWTError as e:
+        except (jwt.JWTError, AttributeError):
             return None, False
         
-        now = datetime.now(tz=timezone.utc)
-        user_id = decoded_access_token["sub"]
+        user_id = decoded_refresh.get("sub")
 
-        # Verifica se o refresh token tá vencido, caso sim: deslogar
-        if self.is_token_expired(decoded_refresh_token, now):
+        if user_id is None:
             return None, False
+
+        # Recupera o token de acesso do usuário
+        access = request.cookies.get("access-token")
+        if not access:
+            return user_id, True
         
-        # Verifica se o access token tá vencido, caso sim: renovar login
-        needs_new_token = self.is_token_expired(decoded_access_token, now)
+        try:
+            decode_token(access, cfg["key"], "access-token", **claims)
 
-        return user_id, needs_new_token
+        except (jwt.JWTError, AttributeError):
+            return user_id, True
 
+        return user_id, False
 
-    def is_token_expired(self, token, now):
-        """Verifica se um token expirou"""
-        
-        token_exp = datetime.fromtimestamp(token["exp"], tz=timezone.utc)
-        return (token_exp < now)
 

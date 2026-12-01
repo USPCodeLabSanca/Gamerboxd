@@ -53,7 +53,8 @@ def add_cookie(response: Response, jwt_config: dict, name: str, user_id: str):
         "sub": user_id,
         "exp": jwt_config[name + "_exp"],
         "iss": jwt_config["iss"],
-        "aud": jwt_config["aud"]
+        "aud": jwt_config["aud"],
+        "type": name[:name.find("-")]
     }
 
     response.set_cookie(
@@ -62,7 +63,8 @@ def add_cookie(response: Response, jwt_config: dict, name: str, user_id: str):
         secure = jwt_config["secure"],
         httponly = True,
         samesite = "strict",
-        max_age  =  int(60 * jwt_config[name + "_exp"]) if "refresh" in name else None
+        max_age  =  int(60 * jwt_config[name + "_exp"])
+
     ) 
 
     return response 
@@ -84,30 +86,39 @@ def remove_cookie(response: Response, jwt_config: dict, name: str):
 def encode_token(key: str, claims: dict):
     """Cria um jwt para guardar nos cookies"""
 
-    exp_time = datetime.now(tz=timezone.utc) + timedelta(minutes=claims.pop("exp", 10))
+    try:
+        exp_time = datetime.now(tz=timezone.utc) + timedelta(minutes=claims.get("exp", 10))
+    except TypeError:
+        raise TypeError(claims)
+
     exp_time_int = int(exp_time.timestamp())
     claims["exp"] = exp_time_int
 
     return jwt.encode(claims, key, algorithm="HS256")
 
 
-def decode_token(token: str, key: str, issuer: str, audience: str):
+def decode_token(token: str, key: str, name: str, issuer: str, audience: str):
     """Lê o que está num jwt"""
 
-    return jwt.decode(
+    decoded = jwt.decode(
         token, 
         key,
-        algorithms="HS256",
+        algorithms=["HS256"],
         issuer=issuer,
         audience=audience,
         options={
-            "require_exp": True, 
-            "verify_exp": False,
+            "require_exp": True,
             "require_sub": True, 
             "require_iss": True,
             "require_aud": True,             
         },
     )
+
+    token_type = decoded.get("type")
+    if token_type is None or token_type != name[:name.find("-")]:
+        raise jwt.JWTError("Cookie com tipo errado ou ausente!")
+
+    return decoded
 
 
 async def is_username_valid(conn, username: str, user_id: str = None):

@@ -3,7 +3,7 @@ from uuid import uuid4
 from ....models.schemas.list import ListEdit, ListNew, ListOutOverview, ListOutComplete, ListGames
 from ....models.schemas.game import GameOverview
 from ....models.schemas.user import User
-from ....utils.utils import db_query, fix_date, visible_lists_condition
+from ....utils.utils import db_query, fix_date, visible_lists_condition, RelationshipStatus
 from ....utils import pagination as pag
 
 @db_query
@@ -241,7 +241,7 @@ async def DB_read_lists(conn, user_id: str, page_query: pag.PageQuery):
     async with conn.transaction():
 
         clauses = pag.PageClauses(
-            basic_conditions=[(visible_lists_condition("$1"), user_id)],
+            basic_conditions=[(visible_lists_condition("$1", True), user_id)],
             table_alias="l",
             col2="id",
             search_col="l.name"

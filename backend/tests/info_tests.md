@@ -59,7 +59,7 @@ Nem sempre queremos que o código testado "funcione". Podemos verificar se o tra
         b = 2
         c = my_int_sum_function(a, b)
 
-        assert c == None    # Esse assert passa!
+        assert c is None    # Esse assert passa!
         assert c != 3       # Esse assert passa!
         assert c == 3       # Esse assert não passa!
 ```

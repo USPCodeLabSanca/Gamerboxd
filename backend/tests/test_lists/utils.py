@@ -45,7 +45,7 @@ def view_list_saves(user: BaseUser):
     response_json = response.json()
     saved_lists += response_json["content"]
 
-    while response_json["next_url"] != None:
+    while response_json["next_url"] is not None:
         response = requests.get(response_json["next_url"], cookies=cookies)
         assert response.status_code == 200, response.json()
         response_json = response.json()
@@ -79,7 +79,7 @@ def view_list_games(user: BaseUser, list_in: BaseList):
     response_json = response.json()
     list_games += response_json["content"]
 
-    while response_json["next_url"] != None:
+    while response_json["next_url"] is not None:
         response = requests.get(response_json["next_url"], cookies=cookies)
         assert response.status_code == 200, response.json()
         response_json = response.json()
@@ -113,7 +113,7 @@ def view_created_lists(user: BaseUser):
     response_json = response.json()
     user_lists += response_json["content"]
 
-    while response_json["next_url"] != None:
+    while response_json["next_url"] is not None:
         response = requests.get(response_json["next_url"], cookies=cookies)
         assert response.status_code == 200, response.json()
         response_json = response.json()

@@ -109,7 +109,7 @@ async def DB_read_lists_with_game(conn, user_id: str, game_id: str, page_query: 
 
         clauses = pag.PageClauses(
             basic_conditions=[
-                (visible_lists_condition("$1"), user_id),
+                (visible_lists_condition("$1", True), user_id),
                 ("lc.game = $2", game_id)
             ],
             table_alias="l",

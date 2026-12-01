@@ -43,14 +43,13 @@ class LifespanConfig():
                 value = str(self.env[key])
 
                 if value.isdigit():
-                    if "DURATION" in key:
-                        parsed_value = float(value)
+                    parsed_value = int(value)
 
-                    elif value in ["0", "1"]:
-                        parsed_value = bool(int(value)) 
+                    if value in ["0", "1"]:
+                        parsed_value = bool(parsed_value) 
 
-                    else:
-                        parsed_value = int(value)
+                elif "DURATION" in key:
+                    parsed_value = float(value)
                         
                 else:
                     parsed_value = value
