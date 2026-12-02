@@ -208,7 +208,7 @@ async def DB_read_reviews(conn, user_id: str, page_query: pag.PageQuery):
     async with conn.transaction():
         
         clauses = pag.PageClauses(
-            basic_conditions=[(visible_reviews_condition("$1"), user_id)],
+            basic_conditions=[(visible_reviews_condition("$1", True), user_id)],
             table_alias="r",
             col2="id",
             search_col="g.title"
@@ -270,7 +270,7 @@ async def DB_read_reviews_with_game(conn, user_id: str, game_id: int, page_query
         
         clauses = pag.PageClauses(
             basic_conditions=[
-                (visible_reviews_condition("$1"), user_id),
+                (visible_reviews_condition("$1", True), user_id),
                 ("r.game = $2", game_id)
             ],
             table_alias="r",

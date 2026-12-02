@@ -10,6 +10,9 @@ BASE_URL_USERS = os.environ["BASE_URL"] + "/users"
 BASE_URL_LISTS = os.environ["BASE_URL"] + "/lists"
 BASE_URL_REVIEWS = os.environ["BASE_URL"] + "/reviews"
 BASE_URL_GAMES = os.environ["BASE_URL"] + "/games"
+BASE_URL_AUTH = os.environ["BASE_URL"] + "/auth"
+ACCESS_EXP_S = float(os.environ["ACCESS_EXP_S"])*60
+REFRESH_EXP_S = float(os.environ["REFRESH_EXP_S"])*60
 
 NOT_LOGGED_IN_MSG = {"message" : "É necessário fazer login para esta ação!"}
 USER_NOT_FOUND_MSG = {"message":"Usuário não encontrado!"}
@@ -87,7 +90,7 @@ def delete_account(user: BaseUser):
 
     response = requests.delete(BASE_URL_USERS, cookies=user.cookies)
 
-    assert response.status_code == 200
+    assert response.status_code == 200, response.json()
     assert response.json() == {"message":"Conta deletada com sucesso!"}
 
 

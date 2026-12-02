@@ -101,8 +101,8 @@ async def DB_read_users_page(conn, user_id: str, page_query: pag.PageQuery):
         where, order_by, cursor_cols, params = pag.build_where(clauses, page_query, False)
         rows = await conn.fetch(f'''
             SELECT u.id, u.username, u.pfp,
-            (SELECT COUNT(*) FROM Lists l WHERE l.creator = u.id) AS list_count,
-            (SELECT COUNT(*) FROM Reviews r WHERE r.reviewer = u.id) AS review_count,
+            (SELECT COUNT(*) FROM Lists l WHERE l.creator = u.id AND l.privacy = 0) AS list_count,
+            (SELECT COUNT(*) FROM Reviews r WHERE r.reviewer = u.id AND r.privacy = 0) AS review_count,
             (SELECT COUNT(*) FROM Reviews r WHERE r.reviewer = u.id AND r.liked = True) AS liked_count,
             (SELECT COUNT(*) FROM Follows fr WHERE fr.follower = u.id) AS followed_count,
             (SELECT COUNT(*) FROM Follows fd WHERE fd.followed = u.id) AS follower_count,

@@ -84,58 +84,80 @@ def escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def visible_lists_condition(viewer: str = "$1"):
+def visible_lists_condition(viewer: str = "$1", only_public: bool = True):
     """Condição SQL que restringe para somente as listas que o visualizador pode ver"""
 
     anyone = int(RelationshipStatus.ANY)
     followed = int(RelationshipStatus.FOLLOWED)
 
-    return f"""(
-        l.creator = {viewer}
-        OR (
-            NOT EXISTS (
-                SELECT 1 FROM Blocks b
-                WHERE (b.blocker = {viewer} AND b.blocked = l.creator)
-                   OR (b.blocker = l.creator AND b.blocked = {viewer})
-            )
+    if only_public:
+        return f"""(
+            l.privacy = {anyone}
             AND (
-                l.privacy <= {anyone}
-                OR (
-                    l.privacy <= {followed}
-                    AND EXISTS (
-                        SELECT 1 FROM Follows vf
-                        WHERE vf.follower = l.creator AND vf.followed = {viewer}
+                NOT EXISTS (
+                    SELECT 1 FROM Blocks blk
+                    WHERE (blk.blocker = {viewer} AND blk.blocked = l.creator)
+                    OR (blk.blocker = l.creator AND blk.blocked = {viewer})            
+        )"""
+
+    else:
+        return f"""(
+            l.creator = {viewer}
+            OR (
+                NOT EXISTS (
+                    SELECT 1 FROM Blocks blk
+                    WHERE (blk.blocker = {viewer} AND blk.blocked = l.creator)
+                    OR (blk.blocker = l.creator AND blk.blocked = {viewer})
+                )
+                AND (
+                    l.privacy <= {anyone}
+                    OR (
+                        l.privacy <= {followed}
+                        AND EXISTS (
+                            SELECT 1 FROM Follows vf
+                            WHERE vf.follower = l.creator AND vf.followed = {viewer}
+                        )
                     )
                 )
             )
-        )
-    )"""
+        )"""
 
 
-def visible_reviews_condition(viewer: str = "$1"):
+def visible_reviews_condition(viewer: str = "$1", only_public: bool = True):
     """Condição SQL que restringe para somente as reviews que o visualizador pode ver"""
 
     anyone = int(RelationshipStatus.ANY)
     followed = int(RelationshipStatus.FOLLOWED)
 
-    return f"""(
-        r.reviewer = {viewer}
-        OR (
-            NOT EXISTS (
-                SELECT 1 FROM Blocks b
-                WHERE (b.blocker = {viewer} AND b.blocked = r.reviewer)
-                   OR (b.blocker = r.reviewer AND b.blocked = {viewer})
-            )
+    if only_public:
+        return f"""(
+            r.privacy = {anyone}
             AND (
-                r.privacy <= {anyone}
-                OR (
-                    r.privacy <= {followed}
-                    AND EXISTS (
-                        SELECT 1 FROM Follows vf
-                        WHERE vf.follower = r.reviewer AND vf.followed = {viewer}
+                NOT EXISTS (
+                    SELECT 1 FROM Blocks blk
+                    WHERE (blk.blocker = {viewer} AND blk.blocked = r.reviewer)
+                    OR (blk.blocker = r.reviewer AND blk.blocked = {viewer})            
+        )"""
+
+    else:
+        return f"""(
+            r.reviewer = {viewer}
+            OR (
+                NOT EXISTS (
+                    SELECT 1 FROM Blocks b
+                    WHERE (b.blocker = {viewer} AND b.blocked = r.reviewer)
+                    OR (b.blocker = r.reviewer AND b.blocked = {viewer})
+                )
+                AND (
+                    r.privacy <= {anyone}
+                    OR (
+                        r.privacy <= {followed}
+                        AND EXISTS (
+                            SELECT 1 FROM Follows vf
+                            WHERE vf.follower = r.reviewer AND vf.followed = {viewer}
+                        )
                     )
                 )
             )
-        )
-    )"""
+        )"""
 
