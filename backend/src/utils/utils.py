@@ -97,7 +97,9 @@ def visible_lists_condition(viewer: str = "$1", only_public: bool = True):
                 NOT EXISTS (
                     SELECT 1 FROM Blocks blk
                     WHERE (blk.blocker = {viewer} AND blk.blocked = l.creator)
-                    OR (blk.blocker = l.creator AND blk.blocked = {viewer})            
+                    OR (blk.blocker = l.creator AND blk.blocked = {viewer})
+                )
+            )            
         )"""
 
     else:
@@ -136,7 +138,9 @@ def visible_reviews_condition(viewer: str = "$1", only_public: bool = True):
                 NOT EXISTS (
                     SELECT 1 FROM Blocks blk
                     WHERE (blk.blocker = {viewer} AND blk.blocked = r.reviewer)
-                    OR (blk.blocker = r.reviewer AND blk.blocked = {viewer})            
+                    OR (blk.blocker = r.reviewer AND blk.blocked = {viewer})
+                )
+            )         
         )"""
 
     else:
