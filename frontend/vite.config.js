@@ -2,8 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig(({ mode }) => ({
-  base: mode === "production" ? "/gamerboxd/" : "/",
+export default defineConfig({
+  base: "/",
 
   plugins: [react(), tailwindcss()],
 
@@ -26,15 +26,15 @@ export default defineConfig(({ mode }) => ({
 
   preview: {
     proxy: {
-      "/gamerboxd/api": {
+      "/api": {
         target: "http://localhost:8000",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/gamerboxd\/api/, ""),
+        rewrite: (path) => path.replace(/^\/api/, ""),
       },
-      "/gamerboxd/rawg-images": {
+      "/rawg-images": {
         target: "https://media.rawg.io",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/gamerboxd\/rawg-images/, ""),
+        rewrite: (path) => path.replace(/^\/rawg-images/, ""),
         configure: (proxy) => {
           proxy.on("proxyReq", (request) => {
             request.removeHeader("cookie");
@@ -50,4 +50,4 @@ export default defineConfig(({ mode }) => ({
     environment: "jsdom",
     setupFiles: "./setupTests.js",
   },
-}));
+});
